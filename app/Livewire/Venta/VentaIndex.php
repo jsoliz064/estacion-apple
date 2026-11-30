@@ -27,9 +27,18 @@ class VentaIndex extends Component
 
     public function mount()
     {
-        $this->users = User::orderBy('name')->get();
-        $this->sucursales = Sucursal::orderBy('nombre')->get();
+        // Sin venta.ver-todas no hay filtros: ve solo sus ventas, y los
+        // catalogos no se cargan.
+        if ($this->veTodas()) {
+            $this->users = User::orderBy('name')->get();
+            $this->sucursales = Sucursal::orderBy('nombre')->get();
+        }
         $this->applyFilters();
+    }
+
+    public function veTodas(): bool
+    {
+        return auth()->user()->can('venta.ver-todas');
     }
 
     public function updated($propertyName)
@@ -41,6 +50,12 @@ class VentaIndex extends Component
 
     public function applyFilters()
     {
+        // Lo que llegue en los filtros de quien no los ve se descarta: el
+        // payload se puede armar a mano.
+        if (!$this->veTodas()) {
+            $this->reset(['fechaDesde', 'fechaHasta', 'selectedUsers', 'selectedSucursales']);
+        }
+
         $this->calculateTotals();
 
         $this->dispatch('filtersUpdated', [
@@ -57,7 +72,9 @@ class VentaIndex extends Component
      */
     public function calculateTotals()
     {
+        // Las mismas ventas que la tabla: sin venta.ver-todas, solo las suyas.
         $query = Venta::query()
+            ->visiblesPara(auth()->user())
             ->when($this->fechaDesde, fn($q) => $q->where('ventas.created_at', '>=', Carbon::parse($this->fechaDesde)->startOfDay()))
             ->when($this->fechaHasta, fn($q) => $q->where('ventas.created_at', '<=', Carbon::parse($this->fechaHasta)->endOfDay()))
             ->when(!empty($this->selectedUsers), fn($q) => $q->whereIn('ventas.user_id', $this->selectedUsers))

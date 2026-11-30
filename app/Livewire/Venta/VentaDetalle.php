@@ -15,6 +15,9 @@ class VentaDetalle extends Component
 
     public function mount($venta)
     {
+        // Sin venta.ver-todas, solo las suyas (el controlador ya lo exige; esto
+        // cuida al componente si se monta desde otro lado).
+        abort_unless($venta->visiblePara(auth()->user()), 403);
         $this->ventaId = $venta->id;
     }
 

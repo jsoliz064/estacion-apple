@@ -20,6 +20,7 @@
         </div>
     </div>
 
+    @can($this->permiso() . '.resumen-sucursal')
     <x-collapse-card title="Resumen por Sucursales" :open-on-desktop="true">
         <div class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4"
             wire:loading.class="opacity-50 animate-pulse" wire:target="applyFilters">
@@ -46,6 +47,7 @@
             @endforeach
         </div>
     </x-collapse-card>
+    @endcan
 
     <x-collapse-card title="Filtros" :open-on-desktop="true">
         <x-slot name="actions">

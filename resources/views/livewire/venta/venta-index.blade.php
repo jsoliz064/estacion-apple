@@ -38,7 +38,9 @@
     @endcan
 
     {{-- Plegable: los dos <select multiple> de h-32 empujaban la tabla fuera de
-         la pantalla en movil. Abierto en escritorio, cerrado en movil. --}}
+         la pantalla en movil. Abierto en escritorio, cerrado en movil.
+         Sin venta.ver-todas no hay filtros: ve solo sus ventas. --}}
+    @can('venta.ver-todas')
     <x-collapse-card title="Filtros" :open-on-desktop="true">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 p-2">
             <!-- Filtro Desde -->
@@ -77,6 +79,7 @@
             </div>
         </div>
     </x-collapse-card>
+    @endcan
 
     @can('venta.create')
         <div class="mb-4">

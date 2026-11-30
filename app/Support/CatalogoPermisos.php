@@ -101,6 +101,8 @@ class CatalogoPermisos
         'producto.cambiar-sucursal' => ['Mover equipos de una sucursal a otra.', [self::VENDEDOR]],
         'producto.estado-masivo' => ['Cambiar el estado de varios equipos a la vez.', []],
         'producto.reporte' => ['Ver el valor del inventario de equipos en la pantalla Productos.', []],
+        'producto.resumen-sucursal' => ['Ver en Productos el resumen por sucursal: cuántos equipos hay en cada una, por estado.', []],
+        'producto.exportar' => ['Exportar a Excel la lista de equipos de Productos.', []],
         'producto.baja' => ['Dar de baja un equipo (robo, pérdida, daño) o revertir la baja.', []],
         'producto.regalos' => ['Agregar o quitar los accesorios de regalo de un equipo.', [self::VENDEDOR]],
         'producto.estado.inventario' => ['Pasar un equipo al estado Inventario (disponible para vender).', [self::VENDEDOR, self::TECNICOS]],
@@ -110,6 +112,7 @@ class CatalogoPermisos
 
         // --- Repuestos
         'repuesto.index' => ['Ver la lista de repuestos y su stock.', []],
+        'repuesto.resumen-sucursal' => ['Ver en Repuestos el resumen por sucursal: unidades y artículos en cada una.', []],
         'repuesto.create' => ['Crear un repuesto.', []],
         'repuesto.edit' => ['Editar los datos de un repuesto y su stock por sucursal.', []],
         'repuesto.editar-costo' => ['Cambiar el costo de un repuesto.', []],
@@ -125,6 +128,7 @@ class CatalogoPermisos
 
         // --- Accesorios
         'accesorio.index' => ['Ver la lista de accesorios y su stock.', []],
+        'accesorio.resumen-sucursal' => ['Ver en Accesorios el resumen por sucursal: unidades y artículos en cada una.', []],
         'accesorio.create' => ['Crear un accesorio.', []],
         'accesorio.edit' => ['Editar los datos de un accesorio y su stock por sucursal.', []],
         'accesorio.editar-costo' => ['Cambiar el costo de un accesorio.', []],
@@ -157,6 +161,7 @@ class CatalogoPermisos
 
         // --- Ventas, cobros y reservas
         'venta.index' => ['Ver la lista de ventas.', [self::VENDEDOR]],
+        'venta.ver-todas' => ['Ver las ventas de todos los vendedores, con los filtros por fecha, vendedor y sucursal. Sin este permiso, cada uno ve solo las ventas que registró él.', []],
         'venta.create' => ['Registrar una venta.', [self::VENDEDOR]],
         'venta.edit' => ['Editar una venta ya registrada.', [self::VENDEDOR]],
         'venta.editar-precio' => ['Cambiar el precio de cada línea al vender o editar una venta. Sin este permiso solo se cambian la garantía y la cantidad; la rebaja va en el descuento de la venta.', []],

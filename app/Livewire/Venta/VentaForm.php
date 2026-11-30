@@ -183,6 +183,9 @@ class VentaForm extends Component
     private function cargarVenta(int $ventaId): void
     {
         $venta = Venta::with(['detalles.producto.modelo', 'detalles.repuesto', 'detalles.accesorio', 'pagos.metodo', 'pagos.producto.modelo'])->findOrFail($ventaId);
+        // Sin venta.ver-todas, solo las suyas. $ventaId es #[Locked]: lo que
+        // se comprueba aqui vale tambien para el guardar.
+        abort_unless($venta->visiblePara(Auth::user()), 403);
 
         $this->pagosExistentes = $venta->pagos->sortBy('id')->map(fn($p) => [
             'fecha' => $p->fecha->format('d/m/Y H:i'),

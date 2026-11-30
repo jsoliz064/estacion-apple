@@ -136,6 +136,24 @@ class Venta extends Model
         return $query->where('ventas.saldo', '>', 0);
     }
 
+    /**
+     * Las ventas que un usuario puede ver: todas con `venta.ver-todas`; si no,
+     * solo las que registro el (ventas.user_id). La UNICA traduccion de esa
+     * regla: la usan la tabla, los totales de la pantalla y visiblePara().
+     */
+    public function scopeVisiblesPara(Builder $query, User $user): Builder
+    {
+        return $user->can('venta.ver-todas')
+            ? $query
+            : $query->where('ventas.user_id', $user->id);
+    }
+
+    /** La misma pregunta para una venta suelta: el detalle, la edicion, la nota y el PDF. */
+    public function visiblePara(User $user): bool
+    {
+        return $user->can('venta.ver-todas') || (int) $this->user_id === (int) $user->id;
+    }
+
     public function ganancia(): float
     {
         return round((float) $this->total - (float) $this->costo_total, 2);

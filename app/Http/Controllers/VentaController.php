@@ -20,8 +20,18 @@ class VentaController extends Controller
     public function detalles($id)
     {
         $venta = Venta::findOrFail($id);
+        $this->autorizar($venta);
 
         return view('app.venta.detalles', compact('venta'));
+    }
+
+    /**
+     * Sin venta.ver-todas, solo las ventas propias: el detalle, la edicion, la
+     * nota y el PDF de una ajena dan 403 aunque se escriba la URL a mano.
+     */
+    private function autorizar(Venta $venta): void
+    {
+        abort_unless($venta->visiblePara(auth()->user()), 403);
     }
 
     /**
@@ -63,6 +73,7 @@ class VentaController extends Controller
             'pagos' => fn($q) => $q->orderBy('id'),
             'pagos.metodo', 'pagos.producto.modelo',
         ])->findOrFail($id);
+        $this->autorizar($venta);
 
         $equipos = $venta->detalles->whereNotNull('producto_id');
         $sueltos = $venta->detalles->whereNull('producto_id')
@@ -124,6 +135,7 @@ class VentaController extends Controller
     {
         // findOrFail: con un id inexistente, un 404 limpio y no un error de Livewire.
         $venta = Venta::findOrFail($id);
+        $this->autorizar($venta);
 
         return view('app.venta.edit', compact('venta'));
     }

@@ -17,7 +17,11 @@ class ProductoIndex extends Component
 
     public function mount()
     {
-        $this->loadResumen();
+        // Sin el permiso ni se calcula: el @can solo esconderia la tarjeta, y
+        // los conteos viajarian igual en el estado del componente.
+        if (auth()->user()->can('producto.resumen-sucursal')) {
+            $this->loadResumen();
+        }
         // Lo que sigue siendo stock: ni vendido (ni a credito) ni dado de baja.
         // Un roto se valora a su costo: antes era costo + 60, un margen fijo en
         // USD de la importadora que en Bs no significa nada. Agregado en SQL,
@@ -97,6 +101,9 @@ class ProductoIndex extends Component
 
     public function exportProductosExcel()
     {
+        // El @can del boton no basta: el metodo se puede llamar a mano.
+        abort_unless(auth()->user()->can('producto.exportar'), 403);
+
         $now = date('Hi');
         return (new ProductoModeloExport())
             ->download("productos-modelos-{$now}.xlsx");

@@ -32,29 +32,31 @@
         </x-collapse-card>
     @endcan
 
-    <x-collapse-card title="Resumen por Sucursales" :open="false">
-        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-            @foreach ($sucursalesResumen as $sucursal)
-                <div class="p-4 bg-white dark:bg-gray-800 shadow rounded-lg">
-                    <h3 class="font-semibold text-lg text-gray-700 dark:text-gray-200 mb-2">
-                        {{ $sucursal['nombre'] }}
-                    </h3>
-                    <ul class="text-sm text-gray-600 dark:text-gray-300 space-y-1">
-                        @foreach (\App\Enums\ProductoEstado::cases() as $estado)
-                            @if (!in_array($estado->value, \App\Enums\ProductoEstado::vendidos(), true))
-                                <li class="flex justify-between">
-                                    <span>{{ $estado->label() }}</span>
-                                    <span class="font-bold">
-                                        {{ $sucursal['resumen'][$estado->value] ?? 0 }}
-                                    </span>
-                                </li>
-                            @endif
-                        @endforeach
-                    </ul>
-                </div>
-            @endforeach
-        </div>
-    </x-collapse-card>
+    @can('producto.resumen-sucursal')
+        <x-collapse-card title="Resumen por Sucursales" :open="false">
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+                @foreach ($sucursalesResumen as $sucursal)
+                    <div class="p-4 bg-white dark:bg-gray-800 shadow rounded-lg">
+                        <h3 class="font-semibold text-lg text-gray-700 dark:text-gray-200 mb-2">
+                            {{ $sucursal['nombre'] }}
+                        </h3>
+                        <ul class="text-sm text-gray-600 dark:text-gray-300 space-y-1">
+                            @foreach (\App\Enums\ProductoEstado::cases() as $estado)
+                                @if (!in_array($estado->value, \App\Enums\ProductoEstado::vendidos(), true))
+                                    <li class="flex justify-between">
+                                        <span>{{ $estado->label() }}</span>
+                                        <span class="font-bold">
+                                            {{ $sucursal['resumen'][$estado->value] ?? 0 }}
+                                        </span>
+                                    </li>
+                                @endif
+                            @endforeach
+                        </ul>
+                    </div>
+                @endforeach
+            </div>
+        </x-collapse-card>
+    @endcan
 
     <x-collapse-card title="Modelos de Productos" :open="false">
         @livewire('producto.producto-filter-model')
@@ -69,6 +71,7 @@
     @endcan
 
     <div class="my-2">
+        @can('producto.exportar')
         <button wire:click="exportProductosExcel" wire:loading.attr="disabled"
             class="my-2 inline-flex items-center px-3 py-1.5 text-sm font-medium 
            bg-green-600 text-white rounded-lg shadow hover:bg-green-700 
@@ -82,6 +85,7 @@
                 class="ml-2 inline-block h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin">
             </div>
         </button>
+        @endcan
 
         @can('producto.estado-masivo')
         <button wire:click="openProductoEstadoMasivoModal()" wire:loading.attr="disabled"

@@ -122,7 +122,10 @@ class VentaTable extends DataTableComponent
         // esto, y son diez filas por pagina.
         // Las lineas, solo las columnas de la cuenta en Bs: Venta::importes() las
         // usa cargadas en vez de consultarlas por fila.
+        // visiblesPara(): sin venta.ver-todas, solo las del usuario, aunque el
+        // filtersUpdated traiga otros vendedores.
         return Venta::query()
+            ->visiblesPara(auth()->user())
             ->with(['fichaCliente:id,nombre', 'detalles:id,venta_id,precio,precio_bs,cantidad,descuento'])
             ->withCount([
                 'detalles as equipos' => fn($q) => $q->where('tipo', LineaTipo::Producto->value),

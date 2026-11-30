@@ -103,7 +103,10 @@ class ArticuloIndex extends Component
         $this->totalArticulos = $this->articulosFiltrados()->count();
         // Por agotarse en alguna sucursal (minimo por articulo y sucursal).
         $this->totalBajoStock = $this->articulosFiltrados()->bajoStock()->count();
-        $this->sucursalesResumen = $this->resumenPorSucursal();
+        // Sin el permiso ni se calcula: el @can solo esconderia la tarjeta.
+        $this->sucursalesResumen = auth()->user()->can($this->permiso() . '.resumen-sucursal')
+            ? $this->resumenPorSucursal()
+            : [];
     }
 
     /**
