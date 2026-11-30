@@ -40,6 +40,8 @@ class VentaTable extends DataTableComponent
         // con 'ventas.id' no encontraba ninguna y el orden se ignoraba en
         // silencio: la lista salia de la mas vieja a la mas nueva.
         $this->setPrimaryKey('id')
+            // Lo que Venta::importes() necesita para el Bs de Descuento y Total.
+            ->setAdditionalSelects(['ventas.subtotal', 'ventas.descuento_bs', 'ventas.mano_obra', 'ventas.tipo_cambio'])
             ->setDefaultSort('id', 'desc')
             ->setSearchPlaceholder('Buscar por nº de venta, cliente o vendedor...');
     }
@@ -70,13 +72,17 @@ class VentaTable extends DataTableComponent
                 ->label(fn($row) => (int) $row->articulos)
                 ->setCustomSlug('articulos')
                 ->collapseOnTablet(),
+            // USD y debajo su Bs: el de Venta::importes(), la misma cuenta del
+            // recibo (lo escrito en Bs sale exacto: 11500.00, no 11499.96).
             Column::make('Descuento', 'descuento')
                 ->sortable()
-                ->format(fn($value) => Dinero::usd((float) $value))
+                ->format(fn($value, $row) => $this->usdYBs((float) $value, $row->importes()['descuento_bs']))
+                ->html()
                 ->collapseOnTablet(),
             Column::make('Total', 'total')
                 ->sortable()
-                ->format(fn($value) => Dinero::usd((float) $value)),
+                ->format(fn($value, $row) => $this->usdYBs((float) $value, $row->importes()['total_bs']))
+                ->html(),
             Column::make('Saldo', 'saldo')
                 ->sortable()
                 ->format(fn($value) => (float) $value > 0
@@ -114,8 +120,10 @@ class VentaTable extends DataTableComponent
     {
         // La ficha, cargada de una vez: nombreCliente() la consulta por fila sin
         // esto, y son diez filas por pagina.
+        // Las lineas, solo las columnas de la cuenta en Bs: Venta::importes() las
+        // usa cargadas en vez de consultarlas por fila.
         return Venta::query()
-            ->with('fichaCliente:id,nombre')
+            ->with(['fichaCliente:id,nombre', 'detalles:id,venta_id,precio,precio_bs,cantidad,descuento'])
             ->withCount([
                 'detalles as equipos' => fn($q) => $q->where('tipo', LineaTipo::Producto->value),
             ])
@@ -133,6 +141,12 @@ class VentaTable extends DataTableComponent
                 $query->whereIn('ventas.sucursal_id', $this->sucursales);
             })
             ;
+    }
+
+    private function usdYBs(float $usd, float $bs): string
+    {
+        return '<span class="whitespace-nowrap">' . e(Dinero::usd($usd)) . '</span>'
+            . '<span class="block text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">' . e(Dinero::soloBs($bs)) . '</span>';
     }
 
     #[On('refreshVentaTable')]

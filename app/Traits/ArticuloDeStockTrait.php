@@ -98,10 +98,12 @@ trait ArticuloDeStockTrait
             ->map(function ($s) {
                 $cantidad = (int) $s->cantidad;
                 $clase = $cantidad < 0 || $s->estaPorAgotarse() ? 'text-red-600 font-semibold' : 'font-semibold';
-                $minimo = $s->minimo > 0 ? ' <span class="text-gray-400">(mín. ' . (int) $s->minimo . ')</span>' : '';
+                $minimo = $s->minimo > 0 ? '<span class="text-gray-400">, mín. ' . (int) $s->minimo . '</span>' : '';
 
+                // La cantidad entre parentesis: pegada al nombre («Sucursal 2 5»)
+                // parecia parte de el.
                 return '<span class="whitespace-nowrap">' . e($s->sucursal?->nombre ?? 'Sin sucursal')
-                    . ' <span class="' . $clase . '">' . $cantidad . '</span>' . $minimo . '</span>';
+                    . ' (<span class="' . $clase . '">' . $cantidad . '</span>' . $minimo . ')</span>';
             });
 
         if ($partes->isEmpty()) {
