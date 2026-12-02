@@ -100,6 +100,7 @@ class CatalogoPermisos
         'producto.trabajo-externo' => ['Mandar a reparar un equipo ya vendido con la garantía vencida (lo paga el cliente).', []],
         'producto.cambiar-sucursal' => ['Mover equipos de una sucursal a otra.', [self::VENDEDOR]],
         'producto.estado-masivo' => ['Cambiar el estado de varios equipos a la vez.', []],
+        'producto.precio-masivo' => ['Cambiar el precio de venta de varios equipos de un modelo a la vez.', []],
         'producto.reporte' => ['Ver el valor del inventario de equipos en la pantalla Productos.', []],
         'producto.resumen-sucursal' => ['Ver en Productos el resumen por sucursal: cuántos equipos hay en cada una, por estado.', []],
         'producto.exportar' => ['Exportar a Excel la lista de equipos de Productos.', []],

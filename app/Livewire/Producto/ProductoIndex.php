@@ -99,6 +99,11 @@ class ProductoIndex extends Component
         $this->dispatch('openProductoEstadoMasivoModal');
     }
 
+    public function openProductoPrecioMasivoModal()
+    {
+        $this->dispatch('openProductoPrecioMasivoModal');
+    }
+
     public function exportProductosExcel()
     {
         // El @can del boton no basta: el metodo se puede llamar a mano.

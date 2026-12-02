@@ -101,6 +101,15 @@
             </div>
         </button>
         @endcan
+
+        @can('producto.precio-masivo')
+        <button wire:click="openProductoPrecioMasivoModal" wire:loading.attr="disabled"
+            class="my-2 inline-flex items-center px-3 py-1.5 text-sm font-medium bg-brand-600 text-white rounded-lg shadow hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
+            title="Cambiar el precio de venta de varios equipos de un modelo">
+            <i class="fa-solid fa-tags mr-2"></i>
+            Cambiar precios
+        </button>
+        @endcan
     </div>
 
     <div class="mt-4">
@@ -118,4 +127,7 @@
     @livewire('producto.modals.producto-edit-sucursal-modal')
     @livewire('tecnico-producto.modals.reparacion-edit-modal')
     @livewire('producto.modals.producto-estado-masivo-modal')
+    @can('producto.precio-masivo')
+        @livewire('producto.modals.producto-precio-masivo-modal')
+    @endcan
 </div>

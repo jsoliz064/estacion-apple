@@ -37,6 +37,26 @@ class Producto extends Model
     }
 
     /**
+     * Pone el precio de venta (en USD) sin tocar el costo. Solo asigna: quien
+     * llama anota y guarda.
+     *
+     * En un equipo cargado en Bs, escribir `precio` a secas no cambiaba nada:
+     * MontosEnMonedaTrait lo recalcula al guardar desde precio_moneda_monto. Se
+     * escriben los Bs, al TC del equipo (que es tambien el de su costo y no se
+     * mueve), o los Bs exactos que se teclearon si fueron a ese mismo TC.
+     */
+    public function fijarPrecio(float $usd, ?float $bs = null, ?float $tc = null): void
+    {
+        $this->precio = round($usd, 2);
+
+        if ($this->cargadoEnBs()) {
+            $suTc = (float) $this->tipo_cambio;
+            $mismoTc = $bs !== null && round((float) $tc, 4) === round($suTc, 4);
+            $this->precio_moneda_monto = $mismoTc ? round($bs, 2) : round($usd * $suTc, 2);
+        }
+    }
+
+    /**
      * El IMEI es opcional (un iPad Wi-Fi no tiene): vacio se guarda NULL, como
      * el UPC. Un '' chocaba con productos_imei_unico al segundo equipo sin IMEI.
      */
