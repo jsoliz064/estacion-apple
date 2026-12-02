@@ -96,6 +96,23 @@ class PagoService
         return $this->sincronizar($venta);
     }
 
+    /**
+     * Lo que suman unas filas de pago antes de registrarlas, con la misma
+     * limpieza que registrar(): en USD, y en Bs al TC de la venta (una fila en
+     * Bs cuenta lo escrito).
+     *
+     * @return array{usd: float, bs: float}
+     */
+    public function previsto(array $pagos, float $tc): array
+    {
+        $filas = collect($this->normalizar($pagos));
+
+        return [
+            'usd' => round($filas->sum('monto'), 2),
+            'bs' => round($filas->sum(fn($p) => $p['monto_moneda'] ?? Dinero::aBs($p['monto'], $tc)), 2),
+        ];
+    }
+
     /** El equipo recibido en permuta como pago de la venta (PermutaService lo crea antes). */
     public function registrarPermuta(Venta $venta, Producto $recibido, float $valor, User $user, ?string $clave = null): Venta
     {

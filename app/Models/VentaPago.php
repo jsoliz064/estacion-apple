@@ -60,6 +60,18 @@ class VentaPago extends Model
         return $this->belongsTo(Producto::class, 'producto_id');
     }
 
+    /**
+     * El pago en Bs, al TC de su venta: uno en Bs, lo que se escribio
+     * (monto_moneda); uno en USD, la permuta o la seña, su USD en Bs. El del
+     * recibo y el del formulario de venta.
+     */
+    public function montoBs(float $tc): float
+    {
+        return $this->moneda === Moneda::alterna() && $this->monto_moneda !== null
+            ? round((float) $this->monto_moneda, 2)
+            : \App\Support\Dinero::aBs($this->monto, $tc);
+    }
+
     public function esPermuta(): bool
     {
         return $this->producto_id !== null;

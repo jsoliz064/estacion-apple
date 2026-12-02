@@ -274,7 +274,7 @@
         </div>
 
         {{-- Cobro --}}
-        @php($saldo = $this->saldoPrevisto())
+        @php($cobro = $this->resumenCobro())
         <div class="mt-4 bg-white dark:bg-gray-800 rounded-lg shadow p-4">
             <div class="flex items-center justify-between">
                 <h3 class="font-semibold text-gray-800 dark:text-gray-100">Cobro</h3>
@@ -396,21 +396,68 @@
             @endif
             <x-input-error for="pagos" class="mt-1" />
 
-            <div class="mt-3 flex flex-wrap justify-between gap-2 text-sm">
-                <span class="text-gray-700 dark:text-gray-200">Cobrado: <strong>{{ \App\Support\Dinero::usd($this->cobradoPrevisto()) }}</strong></span>
-                @if ($saldo > 0)
-                    <span class="font-semibold text-amber-700 dark:text-amber-300">
-                        <i class="fa-solid fa-hand-holding-dollar"></i> Queda a crédito: {{ \App\Support\Dinero::usd($saldo) }}
-                        @if (empty($venta['cliente_id']))
-                            · elige el cliente
-                        @endif
-                    </span>
-                @elseif ($saldo < 0)
-                    <span class="font-semibold text-red-600">Se cobra {{ \App\Support\Dinero::usd(-$saldo) }} de más</span>
+            {{-- Cuanto se pago y cuanto falta, en USD y Bs (VentaForm::resumenCobro). --}}
+            <div class="mt-4 grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-md bg-gray-50 px-1 py-2 dark:bg-gray-700">
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Total</p>
+                    <p class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ \App\Support\Dinero::usd($cobro['total']) }}</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ \App\Support\Dinero::soloBs($cobro['total_bs']) }}</p>
+                </div>
+                <div class="rounded-md bg-gray-50 px-1 py-2 dark:bg-gray-700">
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Pagado</p>
+                    <p class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ \App\Support\Dinero::usd($cobro['pagado']) }}</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ \App\Support\Dinero::soloBs($cobro['pagado_bs']) }}</p>
+                </div>
+                @if ($cobro['saldo'] > 0)
+                    <div class="rounded-md bg-amber-50 px-1 py-2 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                        <p class="text-xs">Falta</p>
+                        <p class="text-sm font-semibold">{{ \App\Support\Dinero::usd($cobro['saldo']) }}</p>
+                        <p class="text-xs">{{ \App\Support\Dinero::soloBs($cobro['saldo_bs']) }}</p>
+                    </div>
+                @elseif ($cobro['saldo'] < 0)
+                    <div class="rounded-md bg-red-50 px-1 py-2 text-red-600 dark:bg-red-900/30 dark:text-red-300">
+                        <p class="text-xs">De más</p>
+                        <p class="text-sm font-semibold">{{ \App\Support\Dinero::usd(-$cobro['saldo']) }}</p>
+                        <p class="text-xs">{{ \App\Support\Dinero::soloBs(-$cobro['saldo_bs']) }}</p>
+                    </div>
                 @else
-                    <span class="font-semibold text-green-700 dark:text-green-300">Pagada</span>
+                    <div class="flex flex-col items-center justify-center rounded-md bg-green-50 px-1 py-2 text-green-700 dark:bg-green-900/30 dark:text-green-300">
+                        <p class="text-sm font-semibold"><i class="fa-solid fa-check"></i> Pagada</p>
+                    </div>
                 @endif
             </div>
+
+            @if (!$this->esEdicion())
+                {{-- Sin el switch, VentaService no registra una venta con saldo.
+                     HTML plano y no un componente: @disabled no vale dentro de
+                     una etiqueta de componente. --}}
+                <label @class(['mt-3 flex items-center gap-3', 'cursor-pointer' => $cobro['saldo'] > 0, 'cursor-not-allowed opacity-60' => $cobro['saldo'] <= 0])>
+                    <input type="checkbox" wire:model.live="ventaACredito" class="peer sr-only" @disabled($cobro['saldo'] <= 0)>
+                    <span class="relative h-6 w-11 shrink-0 rounded-full bg-gray-300 transition peer-checked:bg-amber-500 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-500 peer-focus-visible:ring-offset-2 dark:bg-gray-600 dark:peer-checked:bg-amber-500 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"></span>
+                    <span class="text-sm">
+                        <span class="block font-semibold text-gray-800 dark:text-gray-100">Venta a crédito</span>
+                        @if ($cobro['saldo'] <= 0)
+                            <span class="block text-xs text-gray-500 dark:text-gray-400">Se activa si falta pagar.</span>
+                        @elseif (!$ventaACredito)
+                            <span class="block text-xs text-amber-700 dark:text-amber-300">Completa el pago o activa esta opción para guardar.</span>
+                        @else
+                            <span class="block text-xs text-amber-700 dark:text-amber-300">
+                                Queda a crédito: {{ \App\Support\Dinero::usd($cobro['saldo']) }} · {{ \App\Support\Dinero::soloBs($cobro['saldo_bs']) }}
+                                @if (empty($venta['cliente_id']))
+                                    · elige el cliente
+                                @endif
+                            </span>
+                        @endif
+                    </span>
+                </label>
+            @elseif ($cobro['saldo'] > 0)
+                <p class="mt-2 text-sm font-semibold text-amber-700 dark:text-amber-300">
+                    <i class="fa-solid fa-hand-holding-dollar"></i> Queda a crédito
+                    @if (empty($venta['cliente_id']))
+                        · elige el cliente
+                    @endif
+                </p>
+            @endif
         </div>
 
         <div class="mt-4 flex justify-end">

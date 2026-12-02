@@ -47,8 +47,8 @@ use App\Support\MontosVentaBs;
  * reales los calcula el servicio releyendo la base.
  *
  * EL COBRO: al crear, lo cobrado va en $pagos (uno o varios metodos). Si no
- * cubre el total, la venta queda a credito y exige cliente con ficha; lo
- * decide PagoService. Al editar, los pagos se ven en solo lectura: los cobros
+ * cubre el total, no se registra salvo con el switch «Venta a crédito»
+ * ($ventaACredito, lo exige VentaService), que pide cliente con ficha. Al editar, los pagos se ven en solo lectura: los cobros
  * nuevos van por el modal de cobro (CobroModal).
  *
  * Una fila de pago puede ser en USD (dolares y tipo de cambio). La venta que
@@ -135,6 +135,13 @@ class VentaForm extends Component
     #[Locked]
     public ?float $tcVentaGuardada = null;
 
+    /**
+     * El switch «Venta a crédito»: confirma que la venta se registra debiendo.
+     * No se guarda (el credito se deduce del saldo); sin el, VentaService no
+     * registra una venta con saldo. Solo al registrar, no al editar.
+     */
+    public bool $ventaACredito = false;
+
     public function mount(?int $ventaId = null): void
     {
         if ($ventaId) {
@@ -191,6 +198,7 @@ class VentaForm extends Component
             'fecha' => $p->fecha->format('d/m/Y H:i'),
             'metodo' => $p->descripcion(),
             'monto' => (float) $p->monto,
+            'monto_bs' => $p->montoBs($venta->tcDeBs()),
         ])->values()->all();
 
         $this->ventaId = $venta->id;
@@ -674,7 +682,83 @@ class VentaForm extends Component
             return round(array_sum(array_column($this->pagosExistentes, 'monto')), 2);
         }
 
-        return round($this->sumaFilas() + $this->cobradoFijo(), 2);
+        return round(array_sum(array_column($this->pagosCuadrados(), 'monto')) + $this->cobradoFijo(), 2);
+    }
+
+    /**
+     * Las filas de pago con su USD, repartido el centavo de redondeo.
+     *
+     * Cada fila en Bs se redondea a USD por su lado: 11500 Bs a 12 son 958.33,
+     * pero 5000 + 6500 en dos metodos suman 958.34 y la venta se rechazaba por
+     * cobrar de mas (o quedaba debiendo un centavo). Si lo que sobra o falta es
+     * como mucho un centavo por fila en Bs, es redondeo y lo absorben esas
+     * filas, un centavo cada una: justo lo que FilasDePago tolera.
+     *
+     * No se escribe en $pagos: la respuesta pisaria lo que se esta tecleando.
+     */
+    private function pagosCuadrados(): array
+    {
+        $filas = array_map(fn($p) => ['monto' => $this->montoBaseDe($p)] + $p, $this->pagos);
+        $enBs = array_keys(array_filter($filas, fn($p) => ($p['moneda'] ?? '') === Moneda::alterna()->value && $p['monto'] > 0.01));
+        $diferencia = round($this->totales()['total'] - $this->cobradoFijo() - array_sum(array_column($filas, 'monto')), 2);
+        $centavos = (int) round(abs($diferencia) * 100);
+
+        if ($centavos > 0 && $centavos <= count($enBs)) {
+            foreach (array_slice($enBs, 0, $centavos) as $i) {
+                $filas[$i]['monto'] = round($filas[$i]['monto'] + ($diferencia > 0 ? 0.01 : -0.01), 2);
+            }
+        }
+
+        return $filas;
+    }
+
+    /** Lo cobrado en Bs: lo escrito en las filas en Bs, y el USD x TC del resto. */
+    private function cobradoBs(): float
+    {
+        if ($this->esEdicion()) {
+            return round(array_sum(array_column($this->pagosExistentes, 'monto_bs')), 2);
+        }
+
+        $tc = $this->tcVenta();
+
+        return round(Dinero::aBs($this->cobradoFijo(), $tc) + array_sum(array_map(fn($p) => $this->bsDeFila($p, $tc), $this->pagos)), 2);
+    }
+
+    private function bsDeFila(array $fila, float $tc): float
+    {
+        return ($fila['moneda'] ?? '') === Moneda::alterna()->value
+            ? round((float) ($fila['monto_moneda'] ?: 0), 2)
+            : Dinero::aBs($this->montoBaseDe($fila), $tc);
+    }
+
+    /**
+     * Las cifras del cobro en USD y Bs: total, pagado y saldo (lo que falta, o
+     * negativo si se cobra de mas). Manda el USD: sin saldo en USD, tampoco en Bs.
+     *
+     * @return array{total: float, total_bs: float, pagado: float, pagado_bs: float, saldo: float, saldo_bs: float}
+     */
+    public function resumenCobro(): array
+    {
+        $t = $this->totales();
+        $pagado = $this->cobradoPrevisto();
+        $pagadoBs = $this->cobradoBs();
+        $saldo = round($t['total'] - $pagado, 2);
+        $saldoBs = round($t['total_bs'] - $pagadoBs, 2);
+
+        return [
+            'total' => $t['total'], 'total_bs' => $t['total_bs'],
+            'pagado' => $pagado, 'pagado_bs' => $pagadoBs,
+            'saldo' => $saldo,
+            'saldo_bs' => $saldo > 0 ? max(0, $saldoBs) : ($saldo < 0 ? min(0, $saldoBs) : 0.0),
+        ];
+    }
+
+    /** Sin nada por cobrar no hay credito: el switch se apaga solo. */
+    private function apagarCreditoSiPagada(): void
+    {
+        if ($this->ventaACredito && $this->saldoPrevisto() <= 0) {
+            $this->ventaACredito = false;
+        }
     }
 
     public function saldoPrevisto(): float
@@ -813,6 +897,7 @@ class VentaForm extends Component
         $this->sincronizarMontoCabecera('descuento');
         $this->fijarTipoCambioDePagos();
         $this->seguirTotal();
+        $this->apagarCreditoSiPagada();
         $this->validate();
         $this->exigirPermisoDePrecio();
 
@@ -824,6 +909,7 @@ class VentaForm extends Component
             'descuento_bs' => $this->descuentoEnBs ? round(is_numeric($this->descuentoBs) ? (float) $this->descuentoBs : 0, 2) : null,
             'mano_obra' => (float) ($this->venta['mano_obra'] ?: 0),
             'reserva_id' => $this->reservaId,
+            'a_credito' => $this->ventaACredito,
         ];
         $lineas = array_map(fn($l) => [
             'tipo' => $l['tipo'], 'id' => $l['id'], 'cantidad' => (int) $l['cantidad'],
@@ -856,7 +942,7 @@ class VentaForm extends Component
 
         try {
             $venta = DB::transaction(fn() => $servicio->registrar(
-                $cabecera, $lineas, $this->repuestosVenta, $this->pagos, Auth::user(), $this->claveIdempotencia,
+                $cabecera, $lineas, $this->repuestosVenta, $this->pagosCuadrados(), Auth::user(), $this->claveIdempotencia,
                 $this->conPermuta ? $this->permuta : null,
             ));
         } catch (QueryException $e) {
@@ -879,17 +965,19 @@ class VentaForm extends Component
     }
 
     /**
-     * El pago en Bs propone el total en Bs EXACTO cuando la fila cubre lo que
-     * falta: con precios en Bs, USD x TC daba 11499.96 en vez de los 11500 que
-     * se le dijo al cliente. Su USD (Bs / TC) es justo el total USD.
+     * El pago en Bs propone los Bs EXACTOS que faltan cuando la fila cubre lo
+     * que dejan las demas: con precios en Bs, USD x TC daba 11499.96 en vez de
+     * los 11500 que se le dijo al cliente.
      */
-    protected function bsPropuesto(float $usd, float $tc): float
+    protected function bsPropuesto(float $usd, float $tc, int $i): float
     {
         $t = $this->totales();
-        $falta = round($t['total'] - $this->cobradoFijo(), 2);
+        $otras = array_diff_key($this->pagos, [$i => true]);
+        $falta = round($t['total'] - $this->cobradoFijo() - array_sum(array_map(fn($p) => $this->montoBaseDe($p), $otras)), 2);
 
-        if ($t['con_bs'] && abs($usd - $falta) < 0.005 && abs($tc - $this->tcVenta()) < 0.00005) {
-            return round($t['total_bs'] - Dinero::aBs($this->cobradoFijo(), $tc), 2);
+        if ($t['con_bs'] && $falta > 0 && abs($usd - $falta) < 0.005 && abs($tc - $this->tcVenta()) < 0.00005) {
+            return round($t['total_bs'] - Dinero::aBs($this->cobradoFijo(), $tc)
+                - array_sum(array_map(fn($p) => $this->bsDeFila($p, $tc), $otras)), 2);
         }
 
         return round($usd * $tc, 2);
@@ -898,6 +986,7 @@ class VentaForm extends Component
     public function render()
     {
         $this->seguirTotal();
+        $this->apagarCreditoSiPagada();
 
         if (!$this->totalRecienEscrito) {
             $t = $this->totales();

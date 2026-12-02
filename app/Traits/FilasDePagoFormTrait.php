@@ -104,7 +104,7 @@ trait FilasDePagoFormTrait
 
         if ($m[2] === 'moneda') {
             $this->pagos[$i]['tipo_cambio'] = (float) ($this->pagos[$i]['tipo_cambio'] ?: 0) ?: TipoCambio::actual();
-            $this->pagos[$i]['monto_moneda'] = $this->bsPropuesto((float) ($fila['monto'] ?: 0), (float) $this->pagos[$i]['tipo_cambio']);
+            $this->pagos[$i]['monto_moneda'] = $this->bsPropuesto((float) ($fila['monto'] ?: 0), (float) $this->pagos[$i]['tipo_cambio'], $i);
         }
 
         // `monto` sigue siendo el USD de la fila: es lo que suma y lo que valida
@@ -114,9 +114,9 @@ trait FilasDePagoFormTrait
 
     /**
      * Los Bs que propone una fila al pasar a Bs: su USD x TC. La venta lo
-     * cambia por su total en Bs exacto cuando la fila cubre lo que falta.
+     * cambia por los Bs exactos que faltan cuando la fila $i los cubre.
      */
-    protected function bsPropuesto(float $usd, float $tc): float
+    protected function bsPropuesto(float $usd, float $tc, int $i): float
     {
         return round($usd * $tc, 2);
     }

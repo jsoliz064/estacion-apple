@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Moneda;
 use App\Models\Venta;
 use App\Models\VentaDetalle;
 use App\Models\VentaPago;
@@ -94,16 +93,13 @@ class VentaController extends Controller
      *    del formulario: el TOTAL es el que se le dijo y se le cobro al cliente
      *    («te lo dejo en 11500 Bs» sale 11500.00, no 11499.96) y el recuadro
      *    «Subtotal - Descuento + Mano de obra = TOTAL» cuadra al centavo.
-     *  - $pagoBs($pago): un pago en Bs muestra lo que se escribio
-     *    (monto_moneda); uno en USD, la permuta o la seña, su USD en Bs.
+     *  - $pagoBs($pago): VentaPago::montoBs(), lo escrito si fue en Bs.
      */
     private function montosEnBs(Venta $venta): array
     {
         $tc = $venta->tcDeBs();
         $importes = $venta->importes();
-        $pagoBs = fn(VentaPago $pago) => $pago->moneda === Moneda::alterna() && $pago->monto_moneda !== null
-            ? round((float) $pago->monto_moneda, 2)
-            : Dinero::aBs($pago->monto, $tc);
+        $pagoBs = fn(VentaPago $pago) => $pago->montoBs($tc);
 
         // Lo que falta en Bs: el total en Bs menos lo pagado en Bs. Solo si la
         // venta tiene saldo de verdad (en USD, la que manda).

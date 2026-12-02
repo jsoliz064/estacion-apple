@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Enums\ArticuloTipo;
 use App\Enums\LineaTipo;
-use App\Enums\Moneda;
 use App\Enums\PagoMomento;
 use App\Enums\ProductoEstado;
 use App\Models\Producto;
@@ -65,7 +64,8 @@ class VentaService
     /**
      * Registra una venta completa.
      *
-     * @param  array  $cabecera  sucursal_id, cliente_id, cliente (texto), descuento, mano_obra, reserva_id
+     * @param  array  $cabecera  sucursal_id, cliente_id, cliente (texto), descuento, mano_obra, reserva_id,
+     *                           a_credito (sin el, la venta tiene que quedar pagada)
      * @param  array  $lineas    ver el docblock de la clase
      * @param  array  $cobros    cobros de taller (formato de RepuestosDeReparacionService)
      * @param  array  $pagos     lo cobrado al vender (formato de PagoService::registrar)
@@ -113,8 +113,9 @@ class VentaService
         // A credito si lo cobrado no cubre el total (con los cobros de taller):
         // los pagos de la pantalla, la seña de la reserva y la permuta.
         $totalPrevisto = (float) $venta->total + $this->cobros->totalPrevisto($cobros);
-        $cobrado = round(array_sum(array_map(fn($p) => $this->montoPrevisto($p), $pagos))
-            + (float) ($reserva?->sena ?? 0) + (float) ($permuta['valor'] ?? 0), 2);
+        $fijo = round((float) ($reserva?->sena ?? 0) + (float) ($permuta['valor'] ?? 0), 2);
+        $previsto = $this->pagos->previsto($pagos, $tc);
+        $cobrado = round($previsto['usd'] + $fijo, 2);
         $destino = $cobrado < round($totalPrevisto, 2) ? ProductoEstado::Credito : ProductoEstado::Vendido;
 
         foreach ($lineas->where('tipo', LineaTipo::Producto->value)->sortBy('id') as $linea) {
@@ -131,6 +132,19 @@ class VentaService
         $this->stock->recalcularTotales();
         $venta->recalcularTotales();
 
+        // A credito solo si se pidio: antes bastaba un monto mal escrito para
+        // que la venta quedara debiendo. Aqui, con el total real y antes de los
+        // pagos, que pedirian un cliente a quien solo se equivoco de monto.
+        $falta = round((float) $venta->total - $cobrado, 2);
+        if ($falta > 0 && empty($cabecera['a_credito'])) {
+            $faltaBs = max(0, round($venta->importes()['total_bs'] - $previsto['bs'] - Dinero::aBs($fijo, $tc), 2));
+
+            throw ValidationException::withMessages([
+                'pagos' => 'Faltan ' . Dinero::usd($falta) . ' (' . Dinero::soloBs($faltaBs)
+                    . ') por cobrar. Completa el pago o activa «Venta a crédito».',
+            ]);
+        }
+
         // Despues de los totales: el saldo se mide contra el total real. La
         // seña y la permuta primero (no dependen del vendedor), lo cobrado a
         // mano al final.
@@ -143,18 +157,6 @@ class VentaService
         }
 
         return $this->pagos->registrar($venta, $pagos, PagoMomento::Venta, $user, $clave);
-    }
-
-    /** El monto en USD de una fila de pago, antes de que PagoService la valide. */
-    private function montoPrevisto(array $pago): float
-    {
-        if (($pago['moneda'] ?? '') === Moneda::alterna()->value) {
-            $tc = (float) ($pago['tipo_cambio'] ?? 0);
-
-            return $tc > 0 ? round((float) ($pago['monto_moneda'] ?? 0) / $tc, 2) : 0.0;
-        }
-
-        return (float) ($pago['monto'] ?? 0);
     }
 
     /**

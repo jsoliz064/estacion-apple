@@ -47,7 +47,8 @@ trait FilasDePago
             // (saldo x TC) da, al dividir, un centavo de mas o de menos, y la
             // pantalla manda el saldo tal cual. Lo mismo un cobro en Bs
             // repartido entre varias ventas.
-            if ($alterna && $tc > 0 && abs($monto - round($bs / $tc, 2)) > 0.01) {
+            // La resta se redondea: 0.01 en flotantes puede dar 0.0100000001.
+            if ($alterna && $tc > 0 && round(abs($monto - round($bs / $tc, 2)), 2) > 0.01) {
                 $monto = round($bs / $tc, 2);
             }
 
