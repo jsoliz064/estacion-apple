@@ -38,25 +38,19 @@
                             {{ $modelos->isEmpty() ? 'No hay equipos en Inventario en esta sucursal.' : 'Elige un modelo para ver sus equipos en Inventario.' }}
                         </p>
                     @else
-                        <div class="mt-3 grid grid-cols-2 gap-3">
-                            <div>
-                                <x-label for="precioMasivoCapacidad" value="Capacidad" />
-                                <select id="precioMasivoCapacidad" wire:model.live="almacenamiento" class="{{ $select }}">
-                                    <option value="">Todas</option>
-                                    @foreach ($capacidades as $valor => $texto)
-                                        <option value="{{ $valor }}">{{ $texto }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <x-label for="precioMasivoGrado" value="Grado" />
-                                <select id="precioMasivoGrado" wire:model.live="grado" class="{{ $select }}">
-                                    <option value="">Todos</option>
-                                    @foreach ($grados as $g)
-                                        <option value="{{ $g }}">{{ $g }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
+                        {{-- Cada select ofrece solo lo que tienen los equipos del modelo. --}}
+                        <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            @foreach (['version' => ['Tipo', 'Todos'], 'almacenamiento' => ['Capacidad', 'Todas'], 'grado' => ['Grado', 'Todos'], 'color' => ['Color', 'Todos']] as $filtro => [$titulo, $todos])
+                                <div>
+                                    <x-label for="precioMasivo-{{ $filtro }}" :value="$titulo" />
+                                    <select id="precioMasivo-{{ $filtro }}" wire:model.live="{{ $filtro }}" class="{{ $select }}">
+                                        <option value="">{{ $todos }}</option>
+                                        @foreach ($opciones[$filtro] as $valor => $texto)
+                                            <option value="{{ $valor }}">{{ $texto }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            @endforeach
                         </div>
 
                         @if ($equipos->isEmpty())
@@ -92,7 +86,7 @@
                                                     </td>
                                                     <td class="px-3 py-2">
                                                         <p class="break-all font-mono text-gray-900 dark:text-gray-100">{{ $p->identificador() }}</p>
-                                                        <p class="text-xs text-gray-600 dark:text-gray-300">{{ collect([$p->almacenamiento, $p->color, $p->estado_grado])->filter()->implode(' · ') }}</p>
+                                                        <p class="text-xs text-gray-600 dark:text-gray-300">{{ collect([$p->version ? \App\Enums\ProductoVersion::labelDe($p->version) : null, $p->almacenamiento, $p->color, $p->estado_grado])->filter()->implode(' · ') }}</p>
                                                         <p class="text-xs text-gray-500 dark:text-gray-400">{{ $p->sucursal?->nombre ?? 'Sin sucursal' }}</p>
                                                     </td>
                                                     <td class="whitespace-nowrap py-2 pr-3 text-right text-gray-900 dark:text-gray-100">

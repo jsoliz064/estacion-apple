@@ -5,6 +5,7 @@ namespace App\Livewire\Producto\Modals;
 use App\Enums\Moneda;
 use App\Enums\ProductoAlmacenamiento;
 use App\Enums\ProductoGrado;
+use App\Enums\ProductoVersion;
 use App\Models\Producto;
 use App\Models\ProductoModelo;
 use App\Models\Sucursal;
@@ -25,7 +26,8 @@ use Livewire\Component;
  *
  * Solo los vendibles (Producto::disponibles()): a quien reservo uno ya se le
  * dijo un precio. consulta() es la unica copia de las reglas: la usan la
- * tabla, los selects y el guardado.
+ * tabla, los selects y el guardado. Ademas del modelo y la sucursal, se
+ * filtra por tipo (Chip, eSIM, Solo Wi-Fi), capacidad, grado y color.
  */
 class ProductoPrecioMasivoModal extends Component
 {
@@ -34,13 +36,27 @@ class ProductoPrecioMasivoModal extends Component
     /** Un equipo sin almacenamiento (un Apple Watch), como valor de filtro. */
     private const VACIO = ProductoModeloDetalleModal::VACIO;
 
+    /**
+     * Los filtros del modelo elegido: propiedad => columna de productos. La
+     * unica lista: la usan la consulta, los selects y el reinicio al cambiar
+     * de sucursal o de modelo.
+     */
+    private const FILTROS = [
+        'version' => 'version',
+        'almacenamiento' => 'almacenamiento',
+        'grado' => 'estado_grado',
+        'color' => 'color',
+    ];
+
     public bool $openModal = false;
 
     // Los filtros: '' = todos (el modelo es obligatorio para ver la tabla).
     public string $sucursalId = '';
     public ?string $modeloId = '';
+    public string $version = '';
     public string $almacenamiento = '';
     public string $grado = '';
+    public string $color = '';
 
     /** Ids (texto, como los manda el checkbox) de los equipos marcados. */
     public array $seleccionados = [];
@@ -66,7 +82,7 @@ class ProductoPrecioMasivoModal extends Component
 
     public function updated($propiedad): void
     {
-        if (!in_array($propiedad, ['sucursalId', 'modeloId', 'almacenamiento', 'grado'], true)) {
+        if (!in_array($propiedad, ['sucursalId', 'modeloId', ...array_keys(self::FILTROS)], true)) {
             return;
         }
 
@@ -82,11 +98,11 @@ class ProductoPrecioMasivoModal extends Component
         }
 
         if (in_array($propiedad, ['sucursalId', 'modeloId'], true)) {
-            $this->reset('almacenamiento', 'grado');
+            $this->reset(array_keys(self::FILTROS));
         }
     }
 
-    /** Los equipos de la lista. Con $soloBase, sin capacidad ni grado (los valores de sus selects). */
+    /** Los equipos de la lista. Con $soloBase, sin los FILTROS (los valores de sus selects). */
     private function consulta(bool $soloBase = false): Builder
     {
         $q = Producto::query()->disponibles()
@@ -94,10 +110,12 @@ class ProductoPrecioMasivoModal extends Component
             ->when($this->sucursalId !== '', fn($q) => $q->where('productos.sucursal_id', (int) $this->sucursalId));
 
         if (!$soloBase) {
-            $q->when($this->almacenamiento !== '', fn($q) => $this->almacenamiento === self::VACIO
-                ? $q->whereNull('productos.almacenamiento')
-                : $q->where('productos.almacenamiento', $this->almacenamiento))
-                ->when($this->grado !== '', fn($q) => $q->where('productos.estado_grado', $this->grado));
+            foreach (self::FILTROS as $propiedad => $columna) {
+                $valor = $this->{$propiedad};
+                $q->when($valor !== '', fn($q) => $valor === self::VACIO
+                    ? $q->whereNull("productos.$columna")
+                    : $q->where("productos.$columna", $valor));
+            }
         }
 
         return $q;
@@ -201,8 +219,7 @@ class ProductoPrecioMasivoModal extends Component
     public function render()
     {
         $equipos = collect();
-        $capacidades = collect();
-        $grados = collect();
+        $opciones = array_fill_keys(array_keys(self::FILTROS), collect());
 
         if ($this->openModal && $this->modeloId) {
             $almacenamientos = array_column(ProductoAlmacenamiento::cases(), 'value');
@@ -215,19 +232,32 @@ class ProductoPrecioMasivoModal extends Component
                     $p->id,
                 ])->values();
 
-            $base = $this->consulta(soloBase: true)->toBase()->distinct()->get(['productos.almacenamiento', 'productos.estado_grado']);
-            $capacidades = $base->pluck('almacenamiento')->unique()
-                ->sortBy(fn($a) => self::orden($a, $almacenamientos))
-                ->mapWithKeys(fn($a) => [$a ?? self::VACIO => $a ?? 'Sin almacenamiento']);
-            $grados = $base->pluck('estado_grado')->filter()->unique()->sortBy(fn($g) => self::orden($g, ProductoGrado::values()))->values();
+            // Las opciones de cada select: los valores que tienen los equipos
+            // del modelo (en la sucursal), [valor => texto], NULL = VACIO.
+            $base = $this->consulta(soloBase: true)->toBase()->distinct()
+                ->get(array_map(fn($c) => "productos.$c", array_values(self::FILTROS)));
+            $orden = [
+                'version' => ProductoVersion::values(),
+                'almacenamiento' => $almacenamientos,
+                'grado' => ProductoGrado::values(),
+            ];
+            $vacio = ['version' => 'Sin tipo', 'almacenamiento' => 'Sin almacenamiento', 'grado' => 'Sin grado', 'color' => 'Sin color'];
+
+            foreach (self::FILTROS as $propiedad => $columna) {
+                $opciones[$propiedad] = $base->pluck($columna)
+                    ->map(fn($v) => $v === '' ? null : $v)
+                    ->unique()
+                    ->sortBy(fn($v) => isset($orden[$propiedad]) ? self::orden($v, $orden[$propiedad]) : ($v === null ? "\u{FFFF}" : mb_strtolower($v)))
+                    ->mapWithKeys(fn($v) => [$v ?? self::VACIO => $v === null ? $vacio[$propiedad]
+                        : ($propiedad === 'version' ? ProductoVersion::labelDe($v) : $v)]);
+            }
         }
 
         return view('livewire.producto.modals.producto-precio-masivo-modal', [
             'sucursales' => $this->openModal ? Sucursal::orderBy('nombre')->get(['id', 'nombre']) : collect(),
             'modelos' => $this->openModal ? $this->modelos() : collect(),
             'equipos' => $equipos,
-            'capacidades' => $capacidades,
-            'grados' => $grados,
+            'opciones' => $opciones,
             'tc' => $this->openModal ? TipoCambio::actual() : 0.0,
         ]);
     }
