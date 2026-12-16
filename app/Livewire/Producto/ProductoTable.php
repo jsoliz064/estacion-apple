@@ -123,10 +123,7 @@ class ProductoTable extends DataTableComponent
             // cliente), al TC del dia, como <x-monto>: los Bs son una vista.
             Column::make("Precio", "precio")
                 ->sortable()
-                ->format(fn($value) => '<span class="inline-flex flex-col leading-tight">'
-                    . '<span class="whitespace-nowrap">' . e(\App\Support\Dinero::usd($value)) . '</span>'
-                    . '<span class="whitespace-nowrap text-xs font-normal opacity-70">' . e(\App\Support\Dinero::bs($value)) . '</span>'
-                    . '</span>')
+                ->format(fn($value) => \App\Support\Dinero::celda($value))
                 ->html()
                 ->collapseOnTablet(),
             // Compra, Venta, Baja, Garantia y Trabajo Externo ya no son columnas

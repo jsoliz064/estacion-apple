@@ -101,11 +101,9 @@ class VentaController extends Controller
         $importes = $venta->importes();
         $pagoBs = fn(VentaPago $pago) => $pago->montoBs($tc);
 
-        // Lo que falta en Bs: el total en Bs menos lo pagado en Bs. Solo si la
-        // venta tiene saldo de verdad (en USD, la que manda).
-        $saldo = $venta->saldoPendiente() > 0
-            ? max(0, round($importes['total_bs'] - $venta->pagos->sum(fn($p) => $pagoBs($p)), 2))
-            : 0.0;
+        // Lo que falta en Bs: Venta::cobroEnBs(), la misma cifra de las tablas
+        // y de cobranzas.
+        $saldo = $venta->cobroEnBs()['saldo_bs'];
 
         return [
             'bs' => fn($usd) => number_format(Dinero::aBs((float) $usd, $tc), 2),

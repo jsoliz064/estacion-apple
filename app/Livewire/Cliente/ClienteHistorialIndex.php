@@ -61,6 +61,8 @@ class ClienteHistorialIndex extends Component
             'ordenes' => (int) ($fila->ordenes ?? 0),
             'totalGastado' => round((float) ($fila->total_gastado ?? 0), 2),
             'deuda' => round((float) ($fila->deuda ?? 0), 2),
+            // Al TC de cada venta (Venta::sumasEnBs): lo que dicen sus recibos.
+            'deudaBs' => Venta::sumasEnBs(Venta::where('cliente_id', $this->cliente->id)->conSaldo())['saldo_bs'],
             'ultimaCompra' => $fila->ultima ?? null,
             'garantias' => $this->pestana === 'garantias' ? $this->cliente->garantiasVigentes() : collect(),
             'reservas' => $this->pestana === 'reservas'

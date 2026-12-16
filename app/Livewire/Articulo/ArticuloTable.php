@@ -110,13 +110,16 @@ class ArticuloTable extends DataTableComponent
 
         return array_merge($columnas, [
             // Rotulo pedido por el cliente: el costo se lee como "codigo".
-            Column::make('Costo (código)', 'costo')
+            Column::make('Costo', 'costo')
                 ->sortable()
                 ->format(fn($v) => Dinero::usd((float) $v))
                 ->collapseOnTablet(),
+            // Con su Bs debajo, al TC del dia, como el de los equipos: es lo
+            // que se le dice al cliente en el mostrador.
             Column::make('Precio', 'precio')
                 ->sortable()
-                ->format(fn($v) => Dinero::usd((float) $v)),
+                ->format(fn($v) => Dinero::celda((float) $v))
+                ->html(),
             Column::make('Cantidad', 'cantidad')
                 // Rojo si alguna sucursal llego a su minimo (el desglose dice cual).
                 ->format(fn($value, $row) => $row->estaPorAgotarse()

@@ -6,6 +6,7 @@
                 <hr>
                 <p class="m-2 text-sm text-gray-700 dark:text-gray-300">
                     Se anula el pago de <strong>{{ \App\Support\Dinero::usd((float) $pago->monto) }}</strong>
+                    ({{ \App\Support\Dinero::soloBs($pago->montoBs($pago->venta->tcDeBs())) }})
                     en {{ $pago->metodo?->nombre }} del {{ $pago->fecha->format('d/m/Y H:i') }}
                     (venta #{{ $pago->venta_id }}{{ $pago->user ? ', recibido por ' . $pago->user->name : '' }}).
                 </p>

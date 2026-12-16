@@ -72,13 +72,15 @@
         @endcan
     </div>
 
-    {{-- Cobro --}}
+    {{-- Cobro. Con sus Bs al TC de la venta (Venta::cobroEnBs), los del recibo:
+         la deuda en Bs no sube ni baja con el dolar. --}}
+    @php $cobroBs = $venta->cobroEnBs(); @endphp
     <div class="mt-3 bg-white dark:bg-gray-800 shadow rounded-lg p-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap gap-6 text-sm">
-                <div><span class="text-gray-500">Cobrado</span><br><span class="font-semibold">{{ \App\Support\Dinero::usd((float) $venta->pagado) }}</span></div>
+                <div><span class="text-gray-500">Cobrado</span><br><span class="font-semibold">{!! \App\Support\Dinero::celda((float) $venta->pagado, $cobroBs['pagado_bs']) !!}</span></div>
                 <div><span class="text-gray-500">Saldo</span><br>
-                    <span class="font-semibold {{ $venta->aCredito() ? 'text-amber-700 dark:text-amber-300' : '' }}">{{ \App\Support\Dinero::usd($venta->saldoPendiente()) }}</span>
+                    <span class="font-semibold {{ $venta->aCredito() ? 'text-amber-700 dark:text-amber-300' : '' }}">{!! \App\Support\Dinero::celda($venta->saldoPendiente(), $cobroBs['saldo_bs']) !!}</span>
                 </div>
             </div>
             @if ($venta->aCredito())
@@ -98,7 +100,7 @@
                         <span class="text-xs text-gray-500">· {{ $pago->momento->label() }}{{ $pago->user ? ' · ' . $pago->user->name : '' }}{{ $pago->nota ? ' · ' . $pago->nota : '' }}</span>
                     </span>
                     <span class="flex items-center gap-3">
-                        <span class="font-semibold">{{ \App\Support\Dinero::usd((float) $pago->monto) }}</span>
+                        <span class="font-semibold text-right">{!! \App\Support\Dinero::celda((float) $pago->monto, $pago->montoBs($venta->tcDeBs())) !!}</span>
                         @can('pago.anular')
                             @unless ($pago->esPermuta() || $pago->esSena())
                                 <button type="button" wire:click="anularPago({{ $pago->id }})" class="text-xs text-red-600 hover:underline">Anular</button>

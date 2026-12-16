@@ -37,7 +37,7 @@ class CobranzaTable extends DataTableComponent
             ->setSearchPlaceholder('Buscar por cliente, CI o nº de venta...')
             ->setEmptyMessage('No hay nada por cobrar.');
 
-        $this->setAdditionalSelects(['ventas.id', 'ventas.cliente_id', 'ventas.cliente']);
+        $this->setAdditionalSelects(['ventas.id', 'ventas.cliente_id', 'ventas.cliente', ...Venta::COLUMNAS_COBRO_BS]);
 
         $this->setFooterTrAttributes(fn($rows) => [
             'default' => false,
@@ -89,15 +89,17 @@ class CobranzaTable extends DataTableComponent
 
     public function builder(): Builder
     {
-        return $this->scopedQuery()->with('fichaCliente:id,nombre,ci,telefono');
+        return $this->scopedQuery()->with(['fichaCliente:id,nombre,ci,telefono', ...Venta::CARGA_COBRO_BS]);
     }
 
     protected function getTotales(): object
     {
-        return $this->totales ??= $this->scopedQuery()
+        // Los Bs, venta por venta al TC de cada una (Venta::sumasEnBs): el pie
+        // cuadra al centavo con las filas.
+        return $this->totales ??= (object) ((array) $this->scopedQuery()
             ->toBase()
             ->selectRaw('COUNT(*) as ventas, COALESCE(SUM(saldo), 0) as saldo, COALESCE(SUM(total), 0) as total')
-            ->first();
+            ->first() + Venta::sumasEnBs($this->scopedQuery()));
     }
 
     public function filters(): array
@@ -115,7 +117,8 @@ class CobranzaTable extends DataTableComponent
 
     public function columns(): array
     {
-        $usd = fn($value) => Dinero::usd((float) $value);
+        // Total, pagado y saldo con sus Bs al TC de cada venta (Venta::cobroEnBs),
+        // los de su recibo: la deuda en Bs no sube ni baja con el dolar.
 
         return [
             Column::make('Fecha', 'created_at')
@@ -148,19 +151,21 @@ class CobranzaTable extends DataTableComponent
 
             Column::make('Total', 'total')
                 ->sortable()
-                ->format($usd)
+                ->format(fn($value, $row) => Dinero::celda((float) $value, $row->cobroEnBs()['total_bs']))
+                ->html()
                 ->collapseOnTablet(),
 
             Column::make('Pagado', 'pagado')
                 ->sortable()
-                ->format($usd)
+                ->format(fn($value, $row) => Dinero::celda((float) $value, $row->cobroEnBs()['pagado_bs']))
+                ->html()
                 ->collapseOnTablet(),
 
             Column::make('Saldo', 'saldo')
                 ->sortable()
-                ->format(fn($value) => '<span class="font-semibold text-amber-700 dark:text-amber-300">' . Dinero::usd((float) $value) . '</span>')
+                ->format(fn($value, $row) => '<span class="font-semibold text-amber-700 dark:text-amber-300">' . Dinero::celda((float) $value, $row->cobroEnBs()['saldo_bs']) . '</span>')
                 ->html()
-                ->footer(fn($rows) => Dinero::usd((float) $this->getTotales()->saldo)),
+                ->footer(fn($rows) => Dinero::celda((float) $this->getTotales()->saldo, $this->getTotales()->saldo_bs)),
 
             Column::make('Vendedor', 'user.name')
                 ->sortable()

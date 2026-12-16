@@ -32,7 +32,7 @@
         ])>
             <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300">Deuda pendiente</h3>
             <p class="mt-1 text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">
-                <x-monto :valor="$deuda" />
+                {!! \App\Support\Dinero::celda($deuda, $deudaBs) !!}
             </p>
         </div>
 

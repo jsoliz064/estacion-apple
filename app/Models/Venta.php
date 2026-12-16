@@ -120,6 +120,63 @@ class Venta extends Model
         return round(max(0, (float) $this->total - (float) $this->pagado), 2);
     }
 
+    /**
+     * Lo que necesita cobroEnBs(): las columnas de la venta (una tabla de
+     * rappasoft solo trae las declaradas, setAdditionalSelects) y las de sus
+     * lineas y pagos (el with()). Sin `pagado`, saldoPendiente() daba el total.
+     */
+    public const COLUMNAS_COBRO_BS = [
+        'ventas.subtotal', 'ventas.descuento', 'ventas.descuento_bs', 'ventas.mano_obra',
+        'ventas.tipo_cambio', 'ventas.total', 'ventas.pagado',
+    ];
+
+    public const CARGA_COBRO_BS = [
+        'detalles:id,venta_id,precio,precio_bs,cantidad,descuento',
+        'pagos:id,venta_id,monto,moneda,monto_moneda',
+    ];
+
+    /**
+     * Lo cobrado y lo que falta, en Bs, AL TC DE LA VENTA (decision del usuario:
+     * la deuda es la que dice su recibo, no sube ni baja con el dolar):
+     *   total_bs  = Venta::importes() (lo escrito en Bs, exacto)
+     *   pagado_bs = suma de VentaPago::montoBs() (lo escrito si se pago en Bs)
+     *   saldo_bs  = total_bs - pagado_bs, y 0 si en USD no debe nada (el USD
+     *               manda: un centavo de redondeo no es deuda).
+     * La unica copia: recibo, detalle, tablas, cobranzas y el cobro en Bs.
+     * Usa las lineas y los pagos cargados si vienen (CARGA_COBRO_BS).
+     *
+     * @return array{total_bs: float, pagado_bs: float, saldo_bs: float}
+     */
+    public function cobroEnBs(): array
+    {
+        $tc = $this->tcDeBs();
+        $pagos = $this->relationLoaded('pagos') ? $this->pagos : $this->pagos()->get();
+        $total = $this->importes()['total_bs'];
+        $pagado = round($pagos->sum(fn(VentaPago $p) => $p->montoBs($tc)), 2);
+
+        return [
+            'total_bs' => $total,
+            'pagado_bs' => $pagado,
+            'saldo_bs' => $this->saldoPendiente() > 0 ? max(0.0, round($total - $pagado, 2)) : 0.0,
+        ];
+    }
+
+    /**
+     * La suma de cobroEnBs() de las ventas de una consulta: los pies y las
+     * tarjetas. Venta por venta y no `SUM(saldo * tipo_cambio)` en SQL, que se
+     * desviaba de las filas en las ventas escritas en Bs. Las ventas con saldo
+     * son pocas.
+     *
+     * @return array{total_bs: float, pagado_bs: float, saldo_bs: float}
+     */
+    public static function sumasEnBs(Builder $query): array
+    {
+        $ventas = (clone $query)->with(self::CARGA_COBRO_BS)->get();
+        $suma = fn(string $clave) => round($ventas->sum(fn(Venta $v) => $v->cobroEnBs()[$clave]), 2);
+
+        return ['total_bs' => $suma('total_bs'), 'pagado_bs' => $suma('pagado_bs'), 'saldo_bs' => $suma('saldo_bs')];
+    }
+
     public function aCredito(): bool
     {
         return $this->saldoPendiente() > 0;

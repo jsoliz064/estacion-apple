@@ -8,8 +8,11 @@
                 @if ($ventas->isEmpty())
                     <p class="m-2 text-sm text-gray-600 dark:text-gray-300">Este cliente no tiene ventas por cobrar.</p>
                 @else
+                    {{-- En Bs, la de sus recibos: cada venta a su TC (Venta::cobroEnBs). --}}
+                    @php $enBs = $moneda === 'BOB'; @endphp
                     <p class="m-2 text-sm text-gray-600 dark:text-gray-300">
-                        Deuda total: <strong>{{ \App\Support\Dinero::ambos($ventas->sum(fn($v) => $v->saldoPendiente())) }}</strong>
+                        Deuda total: <strong>{{ \App\Support\Dinero::usd($ventas->sum(fn($v) => $v->saldoPendiente())) }}</strong>
+                        · <strong>{{ \App\Support\Dinero::soloBs($ventas->sum(fn($v) => $v->cobroEnBs()['saldo_bs'])) }}</strong>
                     </p>
 
                     <div class="m-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -24,13 +27,8 @@
                                 <x-input type="number" min="0" step="0.01" class="w-full" wire:model.live.debounce.400ms="montoRecibido"
                                     onfocus="this.select()" placeholder="Se reparte de la más antigua a la más nueva" />
                             </div>
-                            @if ($moneda === 'BOB')
-                                <div class="mt-2 flex items-center gap-2 text-sm">
-                                    <span>Tipo de cambio</span>
-                                    <x-input type="number" min="0" step="0.0001" class="w-28" wire:model.live.debounce.400ms="tipo_cambio" />
-                                    <span>= {{ \App\Support\Dinero::usd($this->recibidoBase()) }}</span>
-                                </div>
-                                <x-input-error for="tipo_cambio" class="mt-1" />
+                            @if ($enBs)
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Cada venta se cobra al tipo de cambio con que se vendió.</p>
                             @endif
                         </div>
                         <div>
@@ -52,7 +50,7 @@
                                 <tr>
                                     <th class="p-2 text-left">Venta</th>
                                     <th class="p-2 text-right">Saldo</th>
-                                    <th class="p-2 text-right w-36">Cobra USD</th>
+                                    <th class="p-2 text-right w-36">Cobra {{ $enBs ? 'Bs' : 'USD' }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -61,10 +59,17 @@
                                         <td class="p-2">
                                             #{{ $venta->id }}
                                             <span class="block text-xs text-gray-500">{{ $venta->created_at->format('d/m/Y') }} · total {{ \App\Support\Dinero::usd((float) $venta->total) }}</span>
+                                            @if ($enBs)
+                                                <span class="block text-xs text-gray-500">TC {{ \App\Support\Dinero::tc($venta->tcDeBs()) }}</span>
+                                            @endif
                                         </td>
-                                        <td class="p-2 text-right whitespace-nowrap">{{ number_format($venta->saldoPendiente(), 2) }}</td>
+                                        {{-- La moneda elegida arriba, la otra debajo. --}}
+                                        <td class="p-2 text-right whitespace-nowrap">
+                                            <span class="block font-semibold">{{ $enBs ? \App\Support\Dinero::soloBs($venta->cobroEnBs()['saldo_bs']) : \App\Support\Dinero::usd($venta->saldoPendiente()) }}</span>
+                                            <span class="block text-xs text-gray-500">{{ $enBs ? \App\Support\Dinero::usd($venta->saldoPendiente()) : \App\Support\Dinero::soloBs($venta->cobroEnBs()['saldo_bs']) }}</span>
+                                        </td>
                                         <td class="p-2">
-                                            <x-input type="number" min="0" step="0.01" max="{{ $venta->saldoPendiente() }}" class="w-full text-right"
+                                            <x-input type="number" min="0" step="0.01" max="{{ $this->saldoEnMoneda($venta) }}" class="w-full text-right"
                                                 wire:model.live.debounce.400ms="montos.{{ $venta->id }}" onfocus="this.select()" />
                                         </td>
                                     </tr>
@@ -82,7 +87,10 @@
                     </div>
 
                     <p class="m-2 text-right text-lg font-semibold text-gray-800 dark:text-gray-100">
-                        A cobrar: {{ \App\Support\Dinero::usd($this->totalACobrar()) }}
+                        A cobrar: {{ $enBs ? \App\Support\Dinero::soloBs($this->totalACobrar()) : \App\Support\Dinero::usd($this->totalACobrar()) }}
+                        <span class="block text-sm font-normal text-gray-500 dark:text-gray-400">
+                            = {{ $enBs ? \App\Support\Dinero::usd($this->totalEquivalente()) : \App\Support\Dinero::soloBs($this->totalEquivalente()) }}
+                        </span>
                     </p>
                 @endif
             </x-slot>

@@ -22,6 +22,20 @@ class Dinero
         return 'Bs ' . number_format(self::aBs($usd, $tc), 2);
     }
 
+    /**
+     * La celda de una tabla: el USD y debajo sus Bs, como <x-monto>. Sin $bs,
+     * al TC del dia (un precio de lista); un documento pasa los suyos ya
+     * calculados (los de su TC congelado, o lo que se escribio en Bs). Antes
+     * el HTML estaba copiado a mano en cada tabla.
+     */
+    public static function celda(float|int|string|null $usd, ?float $bs = null): string
+    {
+        return '<span class="inline-flex flex-col leading-tight">'
+            . '<span class="whitespace-nowrap">' . e(self::usd($usd)) . '</span>'
+            . '<span class="whitespace-nowrap text-xs font-normal opacity-70">' . e(self::soloBs($bs ?? self::aBs($usd))) . '</span>'
+            . '</span>';
+    }
+
     /** Un monto que ya esta en Bs (lo que se cargo o se pago en bolivianos). */
     public static function soloBs(float|int|string|null $bs): string
     {

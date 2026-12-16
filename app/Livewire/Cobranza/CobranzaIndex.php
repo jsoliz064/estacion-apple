@@ -20,6 +20,11 @@ class CobranzaIndex extends Component
             ->selectRaw('COUNT(*) as ventas, COUNT(DISTINCT cliente_id) as clientes, COALESCE(SUM(saldo), 0) as saldo')
             ->first();
 
-        return view('livewire.cobranza.cobranza-index', ['resumen' => $resumen]);
+        // En Bs al TC de cada venta (Venta::sumasEnBs), no al del dia: la misma
+        // cifra que el pie de la tabla y los recibos.
+        return view('livewire.cobranza.cobranza-index', [
+            'resumen' => $resumen,
+            'saldoBs' => Venta::sumasEnBs(Venta::query()->conSaldo())['saldo_bs'],
+        ]);
     }
 }

@@ -41,7 +41,7 @@ class VentaTable extends DataTableComponent
         // silencio: la lista salia de la mas vieja a la mas nueva.
         $this->setPrimaryKey('id')
             // Lo que Venta::importes() necesita para el Bs de Descuento y Total.
-            ->setAdditionalSelects(['ventas.subtotal', 'ventas.descuento_bs', 'ventas.mano_obra', 'ventas.tipo_cambio'])
+            ->setAdditionalSelects(Venta::COLUMNAS_COBRO_BS)
             ->setDefaultSort('id', 'desc')
             ->setSearchPlaceholder('Buscar por nº de venta, cliente o vendedor...');
     }
@@ -76,17 +76,18 @@ class VentaTable extends DataTableComponent
             // recibo (lo escrito en Bs sale exacto: 11500.00, no 11499.96).
             Column::make('Descuento', 'descuento')
                 ->sortable()
-                ->format(fn($value, $row) => $this->usdYBs((float) $value, $row->importes()['descuento_bs']))
+                ->format(fn($value, $row) => Dinero::celda((float) $value, $row->importes()['descuento_bs']))
                 ->html()
                 ->collapseOnTablet(),
             Column::make('Total', 'total')
                 ->sortable()
-                ->format(fn($value, $row) => $this->usdYBs((float) $value, $row->importes()['total_bs']))
+                ->format(fn($value, $row) => Dinero::celda((float) $value, $row->importes()['total_bs']))
                 ->html(),
+            // Con su Bs al TC de la venta (Venta::cobroEnBs), el de su recibo.
             Column::make('Saldo', 'saldo')
                 ->sortable()
-                ->format(fn($value) => (float) $value > 0
-                    ? '<span class="font-semibold text-amber-700 dark:text-amber-300">' . Dinero::usd((float) $value) . '</span>'
+                ->format(fn($value, $row) => (float) $value > 0
+                    ? '<span class="font-semibold text-amber-700 dark:text-amber-300">' . Dinero::celda((float) $value, $row->cobroEnBs()['saldo_bs']) . '</span>'
                     : '<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">Pagada</span>')
                 ->html(),
             Column::make('Vendedor', 'user.name')
@@ -126,7 +127,7 @@ class VentaTable extends DataTableComponent
         // filtersUpdated traiga otros vendedores.
         return Venta::query()
             ->visiblesPara(auth()->user())
-            ->with(['fichaCliente:id,nombre', 'detalles:id,venta_id,precio,precio_bs,cantidad,descuento'])
+            ->with(['fichaCliente:id,nombre', ...Venta::CARGA_COBRO_BS])
             ->withCount([
                 'detalles as equipos' => fn($q) => $q->where('tipo', LineaTipo::Producto->value),
             ])
@@ -144,12 +145,6 @@ class VentaTable extends DataTableComponent
                 $query->whereIn('ventas.sucursal_id', $this->sucursales);
             })
             ;
-    }
-
-    private function usdYBs(float $usd, float $bs): string
-    {
-        return '<span class="whitespace-nowrap">' . e(Dinero::usd($usd)) . '</span>'
-            . '<span class="block text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">' . e(Dinero::soloBs($bs)) . '</span>';
     }
 
     #[On('refreshVentaTable')]

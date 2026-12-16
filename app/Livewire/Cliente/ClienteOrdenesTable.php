@@ -52,7 +52,7 @@ class ClienteOrdenesTable extends DataTableComponent
             ->setSearchPlaceholder('Buscar por nº de venta, vendedor o sucursal...')
             ->setEmptyMessage('Este cliente todavía no tiene ninguna venta registrada.');
 
-        $this->setAdditionalSelects(['ventas.id']);
+        $this->setAdditionalSelects(['ventas.id', ...Venta::COLUMNAS_COBRO_BS]);
 
         $this->setFooterTrAttributes(fn($rows) => [
             'default' => false,
@@ -143,7 +143,7 @@ class ClienteOrdenesTable extends DataTableComponent
             ->whereNull('ventas_detalles.producto_regalo_id')
             ->where('ventas_detalles.tipo', $tipo);
 
-        return $this->scopedQuery()->addSelect([
+        return $this->scopedQuery()->with(Venta::CARGA_COBRO_BS)->addSelect([
             'equipos' => $contar(LineaTipo::Producto->value),
             'repuestos' => $contar(LineaTipo::Repuesto->value),
             'accesorios' => $contar(LineaTipo::Accesorio->value),
@@ -156,10 +156,12 @@ class ClienteOrdenesTable extends DataTableComponent
      */
     protected function getTotales(): object
     {
-        return $this->totales ??= $this->scopedQuery()
+        // Los Bs, venta por venta al TC de cada una (Venta::sumasEnBs): el pie
+        // cuadra al centavo con las filas.
+        return $this->totales ??= (object) ((array) $this->scopedQuery()
             ->toBase()
             ->selectRaw('COUNT(*) as ordenes, COALESCE(SUM(total), 0) as total, COALESCE(SUM(saldo), 0) as saldo')
-            ->first();
+            ->first() + Venta::sumasEnBs($this->scopedQuery()));
     }
 
     public function filters(): array
@@ -212,18 +214,20 @@ class ClienteOrdenesTable extends DataTableComponent
                     return $partes ? implode(' · ', $partes) : '—';
                 }),
 
-            Column::make('Total (USD)', 'total')
+            // USD y sus Bs al TC de cada venta (Venta::cobroEnBs), los de su recibo.
+            Column::make('Total', 'total')
                 ->sortable()
-                ->format(fn($value) => Dinero::usd((float) $value))
-                ->footer(fn($rows) => Dinero::usd((float) $this->getTotales()->total)),
+                ->format(fn($value, $row) => Dinero::celda((float) $value, $row->cobroEnBs()['total_bs']))
+                ->html()
+                ->footer(fn($rows) => Dinero::celda((float) $this->getTotales()->total, $this->getTotales()->total_bs)),
 
-            Column::make('Saldo (USD)', 'saldo')
+            Column::make('Saldo', 'saldo')
                 ->sortable()
-                ->format(fn($value) => (float) $value > 0
-                    ? '<span class="font-semibold text-amber-700 dark:text-amber-300">' . Dinero::usd((float) $value) . '</span>'
+                ->format(fn($value, $row) => (float) $value > 0
+                    ? '<span class="font-semibold text-amber-700 dark:text-amber-300">' . Dinero::celda((float) $value, $row->cobroEnBs()['saldo_bs']) . '</span>'
                     : '<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">Pagada</span>')
                 ->html()
-                ->footer(fn($rows) => Dinero::usd((float) $this->getTotales()->saldo)),
+                ->footer(fn($rows) => Dinero::celda((float) $this->getTotales()->saldo, $this->getTotales()->saldo_bs)),
 
             Column::make('Vendedor', 'user.name')
                 ->sortable()
