@@ -6,6 +6,7 @@ use App\Enums\ProductoAlmacenamiento;
 use App\Enums\ProductoEstado;
 use App\Enums\ProductoGrado;
 use App\Enums\ProductoVersion;
+use App\Models\Color;
 use App\Models\Producto;
 use App\Models\ProductoModelo;
 use App\Models\Sucursal;
@@ -173,7 +174,12 @@ class ProductoModeloDetalleModal extends Component
      * menos) y con lo vacio al final. La elegida sigue aunque otro filtro la
      * deje en 0: si no, no habria como soltarla.
      *
-     * @return list<array{valor: string, etiqueta: string, total: int, activa: bool}>
+     * Las de color llevan el style de su muestra (colores.hex), para
+     * reconocerlas sin leer: antes eran todas grises. «Sin color» y un nombre
+     * que ya no esta en la tabla (un equipo viejo guarda el texto) quedan sin
+     * estilo, en gris.
+     *
+     * @return list<array{valor: string, etiqueta: string, total: int, activa: bool, estilo: ?string}>
      */
     private function fichas(string $faceta): array
     {
@@ -191,11 +197,18 @@ class ProductoModeloDetalleModal extends Component
             default => null,
         };
 
+        // Por nombre en minuscula: la colacion de la base no distingue
+        // mayusculas, y un «azul» escrito a mano es el Azul de la tabla.
+        $muestras = $faceta === 'color'
+            ? Color::whereIn('nombre', array_keys($conteo))->get()->keyBy(fn($c) => mb_strtolower($c->nombre))
+            : collect();
+
         $fichas = collect($conteo)->map(fn($total, $valor) => [
             'valor' => (string) $valor,
             'etiqueta' => $this->etiqueta($faceta, (string) $valor),
             'total' => $total,
             'activa' => $elegido === (string) $valor,
+            'estilo' => $muestras->get(mb_strtolower((string) $valor))?->estilo(),
         ])->values();
 
         $posicion = function ($ficha) use ($orden) {

@@ -60,23 +60,42 @@
                     @endif
                 </div>
 
-                <div class="mt-3 max-h-[55vh] overflow-y-auto pr-1 space-y-4">
-                    {{-- Las fichas: tocar una filtra, tocarla otra vez la suelta --}}
+                <div class="mt-3 max-h-[55vh] overflow-y-auto px-1 space-y-4">
+                    {{-- Las fichas: tocar una filtra, tocarla otra vez la suelta. El px-1 del
+                         contenedor deja sitio al anillo de la ficha de color elegida, que
+                         el scroll recortaba. --}}
                     @foreach ($grupos as $faceta => $grupo)
                         @if ($grupo['fichas'])
                             <div wire:key="grupo-{{ $faceta }}">
                                 <span class="{{ $rotulo }}">{{ $grupo['titulo'] }}</span>
                                 <div class="flex flex-wrap gap-1.5">
                                     @foreach ($grupo['fichas'] as $f)
+                                        {{-- Una ficha de color va pintada con su muestra (style inline: no
+                                             hay safelist). Elegida no puede ir en el verde de la marca, que
+                                             taparia el color: lleva un anillo y el ✓. El borde oscuro tenue
+                                             es para el Blanco, que sobre el fondo claro no se veia. --}}
+                                        @php $pintada = $f['estilo'] !== null; @endphp
                                         <button type="button" wire:key="ficha-{{ $faceta }}-{{ $f['valor'] }}"
                                             wire:click="elegir(@js($faceta), @js($f['valor']))"
                                             aria-pressed="{{ $f['activa'] ? 'true' : 'false' }}"
-                                            @class([$ficha, $fichaActiva => $f['activa'], $fichaNormal => !$f['activa'], 'opacity-50' => !$f['activa'] && $f['total'] === 0])>
+                                            @if ($pintada) style="{{ $f['estilo'] }}" @endif
+                                            @class([
+                                                $ficha,
+                                                'border-black/10 font-medium' => $pintada,
+                                                'ring-2 ring-brand-500 ring-offset-2 dark:ring-offset-gray-800' => $pintada && $f['activa'],
+                                                $fichaActiva => !$pintada && $f['activa'],
+                                                $fichaNormal => !$pintada && !$f['activa'],
+                                                'opacity-50' => !$f['activa'] && $f['total'] === 0,
+                                            ])>
+                                            @if ($pintada && $f['activa'])
+                                                <i class="fa-solid fa-check text-xs"></i>
+                                            @endif
                                             <span>{{ $f['etiqueta'] }}</span>
                                             <span @class([
                                                 'px-1.5 rounded-full text-xs font-semibold',
-                                                'bg-white/25' => $f['activa'],
-                                                'bg-gray-200 dark:bg-gray-600' => !$f['activa'],
+                                                'bg-black/15' => $pintada,
+                                                'bg-white/25' => !$pintada && $f['activa'],
+                                                'bg-gray-200 dark:bg-gray-600' => !$pintada && !$f['activa'],
                                             ])>{{ $f['total'] }}</span>
                                         </button>
                                     @endforeach
@@ -103,7 +122,7 @@
                                     </p>
                                 </div>
                                 <div class="shrink-0 flex flex-col items-end gap-1 text-sm text-gray-900 dark:text-gray-100">
-                                    <x-monto :valor="$p->precio" class="items-end" />
+                                    <x-monto :valor="$p->precio" bsPrimero class="items-end" />
                                     @can('producto.detalle')
                                         <button type="button" wire:click="$dispatch('openProductoDetalleModal', { id: {{ $p->id }} })"
                                             class="text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline">
