@@ -99,6 +99,16 @@ class Producto extends Model
     }
 
     /**
+     * El serial que identificador() no muestra: el de un equipo que tiene IMEI y
+     * serial. Null si no tiene, o si ya es su identificador (sin IMEI). Lo pintan
+     * las listas que se buscan por serial, para que el serial tecleado se vea.
+     */
+    public function serialAparte(): ?string
+    {
+        return $this->imei && $this->upc ? 'Serial ' . $this->upc : null;
+    }
+
+    /**
      * Las reglas del IMEI y el serial de un equipo, una sola copia para el alta,
      * la edicion, la permuta y el reemplazo de un reclamo. Decision del
      * usuario: el IMEI es opcional, pero sin IMEI el serial es obligatorio y no
@@ -134,16 +144,21 @@ class Producto extends Model
     }
 
     /**
-     * Busca por IMEI ordenando por relevancia.
+     * Busca por IMEI o por serial (upc), por cualquier parte, ordenando por
+     * relevancia.
      *
-     * Los clientes suelen escribir solo los últimos dígitos del IMEI, así que las
+     * Los clientes suelen escribir solo los ultimos digitos del IMEI, asi que las
      * coincidencias por sufijo van primero.
      *
-     * Orden: exacto → termina en → empieza con → contiene.
+     * Orden: exacto (IMEI o serial) -> IMEI termina en -> IMEI empieza con ->
+     * serial empieza con -> contiene.
      *
-     * El UPC (serial) entra solo EXACTO: es lo que lee la pistola en la caja o
-     * en el sticker de Codigos de barras, y un LIKE sobre el mezclaria codigos
-     * ajenos.
+     * Antes el serial entraba solo EXACTO, y en Transferir de sucursal y en el
+     * cambio masivo no habia forma de encontrar un iPad Wi-Fi (sin IMEI) por una
+     * parte de su serial. El UPC de una caja lo comparten varios equipos, asi que
+     * puede listar mas de uno: es una lista para elegir, y lo exacto va primero.
+     * El Enter de la pistola sigue eligiendo solo con un codigo exacto y unico
+     * (EligePorCodigoTrait).
      */
     public function scopeBuscarPorImei(Builder $query, ?string $termino): Builder
     {
@@ -160,15 +175,16 @@ class Producto extends Model
         return $query
             ->where(fn($q) => $q
                 ->where('imei', 'like', '%' . $patron . '%')
-                ->orWhere('upc', $termino))
+                ->orWhere('upc', 'like', '%' . $patron . '%'))
             ->orderByRaw(
                 'CASE
                     WHEN imei = ? OR upc = ? THEN 0
                     WHEN imei LIKE ? THEN 1
                     WHEN imei LIKE ? THEN 2
-                    ELSE 3
+                    WHEN upc LIKE ? THEN 3
+                    ELSE 4
                 END',
-                [$termino, $termino, '%' . $patron, $patron . '%']
+                [$termino, $termino, '%' . $patron, $patron . '%', $patron . '%']
             )
             ->orderBy('imei');
     }

@@ -66,13 +66,13 @@
                 @endif
 
                 <div class="mt-4 mb-4 relative" wire:ignore.self>
-                    <label class="block text-sm font-medium text-gray-700">Buscar IMEI o código</label>
-                    {{-- Enter (pistola o camara): un IMEI o UPC exacto se agrega solo y el
+                    <label class="block text-sm font-medium text-gray-700">Buscar por IMEI o serial</label>
+                    {{-- Enter (pistola o camara): un IMEI o serial exacto se agrega solo y el
                          campo queda listo para el siguiente. --}}
                     <div class="mt-1 flex gap-2" data-escaner data-escaner-principal="1">
                         <input type="text"
                             class="block w-full rounded-md border-gray-300 shadow-sm focus:border-brand-500 focus:ring-brand-500 sm:text-sm"
-                            placeholder="Escanee o escriba el IMEI o código..." wire:model.live.debounce.500ms="searchImei"
+                            placeholder="Escanea o escribe el IMEI o el serial..." wire:model.live.debounce.500ms="searchImei"
                             x-on:keydown.enter.prevent="$wire.elegirPorCodigo($el.value); $el.value = ''"
                             wire:keydown.escape="$set('searchImei', '')" wire:keydown.tab="$set('searchImei', '')"
                             autocomplete="off" />
@@ -89,6 +89,9 @@
                                 <li class="cursor-pointer px-4 py-2 hover:bg-gray-100 text-sm text-gray-700"
                                     wire:click="selectProducto({{ $producto->id }})">
                                     {{ $producto->identificador() }} - {{ $producto->modelo?->nombre }} - {{ $modo === 'tipo_venta' ? $producto->tipo_venta : \App\Enums\ProductoEstado::labelDe($producto->estado) }}
+                                    @if ($producto->serialAparte())
+                                        <span class="block text-xs text-gray-500">{{ $producto->serialAparte() }}</span>
+                                    @endif
                                 </li>
                             @empty
                                 {{-- El motivo concreto cuando lo hay: "no existe" y "existe
@@ -107,7 +110,7 @@
                             <thead class="sticky top-0 bg-gray-100 shadow-sm z-10">
                                 <tr>
                                     <th class="p-2 border-b w-12 text-center">#</th>
-                                    <th class="p-2 border-b">IMEI</th>
+                                    <th class="p-2 border-b">IMEI / Serial</th>
                                     <th class="p-2 border-b">Descripción</th>
                                     <th class="p-2 border-b">{{ $modo === 'tipo_venta' ? 'Tipo de venta' : 'Estado' }}</th>
                                     <th class="p-2 border-b">Acción</th>
@@ -117,7 +120,7 @@
                                 @foreach ($productos as $index => $producto)
                                     <tr class="hover:bg-gray-50">
                                         <td class="p-2 border text-center text-gray-500 font-medium">{{ $index + 1 }}</td>
-                                        <td class="p-2 border">{{ $producto['imei'] }}</td>
+                                        <td class="p-2 border">{{ $producto['imei'] }}@if (!empty($producto['serial']))<span class="block text-gray-500">{{ $producto['serial'] }}</span>@endif</td>
                                         <td class="p-2 border">{{ $producto['descripcion'] }}</td>
                                         <td class="p-2 border">{{ $producto['estado'] ?? '' }}</td>
                                         <td class="p-2 border text-center">

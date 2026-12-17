@@ -126,6 +126,7 @@ class ProductoEstadoMasivoModal extends Component
         return [
             'id' => $producto->id,
             'imei' => $producto->identificador(),
+            'serial' => $producto->serialAparte(),
             'descripcion' => $producto->descripcion,
             'estado' => $this->modo === 'tipo_venta' ? $producto->tipo_venta : ProductoEstado::labelDe($producto->estado),
         ];
@@ -191,7 +192,7 @@ class ProductoEstadoMasivoModal extends Component
         }
 
         if (mb_strlen($termino) < self::MIN_BUSQUEDA) {
-            $this->motivoBusqueda = 'Escribe al menos ' . self::MIN_BUSQUEDA . ' dígitos del IMEI.';
+            $this->motivoBusqueda = 'Escribe al menos ' . self::MIN_BUSQUEDA . ' caracteres del IMEI o del serial.';
             return;
         }
 
@@ -222,7 +223,7 @@ class ProductoEstadoMasivoModal extends Component
         $producto = Producto::buscarPorImei($termino)->first();
 
         if (!$producto) {
-            return "Ningún IMEI ni código coincide con \"{$termino}\".";
+            return "Ningún IMEI ni serial coincide con \"{$termino}\".";
         }
 
         if (in_array($producto->id, $idsExistentes)) {

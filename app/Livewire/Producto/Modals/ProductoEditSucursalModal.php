@@ -87,7 +87,7 @@ class ProductoEditSucursalModal extends Component
         }
 
         if (mb_strlen($termino) < self::MIN_BUSQUEDA) {
-            $this->motivoBusqueda = 'Escribe al menos ' . self::MIN_BUSQUEDA . ' dígitos del IMEI.';
+            $this->motivoBusqueda = 'Escribe al menos ' . self::MIN_BUSQUEDA . ' caracteres del IMEI o del serial.';
             return;
         }
 
@@ -115,7 +115,7 @@ class ProductoEditSucursalModal extends Component
         $producto = Producto::buscarPorImei($termino)->first();
 
         if (!$producto) {
-            return "Ningún IMEI ni código coincide con \"{$termino}\".";
+            return "Ningún IMEI ni serial coincide con \"{$termino}\".";
         }
 
         if (in_array($producto->id, $idsExistentes)) {
@@ -204,6 +204,7 @@ class ProductoEditSucursalModal extends Component
         array_unshift($this->productos, [
             'id' => $productoFound->id,
             'imei' => $productoFound->identificador(),
+            'serial' => $productoFound->serialAparte(),
             'descripcion' => $productoFound->descripcion,
             'estado' => $productoFound->estado
         ]);
