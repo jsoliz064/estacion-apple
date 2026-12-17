@@ -99,9 +99,16 @@
             </x-collapse-card>
 
             @php
-                $claseTarjeta = 'bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700';
+                // Cada tarjeta es un container query (container-type) y el monto
+                // toma su letra del ANCHO DE LA TARJETA (cqi), no de la pantalla:
+                // con text-2xl fijo, USD 157,920.18 se salia de la tarjeta en el
+                // celular (2 columnas) y en escritorio. 24 px si cabe, 14 px como
+                // mucho: asi entran los millones.
+                $claseCaja = 'min-w-0 [container-type:inline-size] p-4 xl:p-6 rounded-2xl shadow-lg border';
+                $claseTarjeta = $claseCaja . ' bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700';
                 $claseEtiqueta = 'text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400';
-                $claseValor = 'mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-gray-900 dark:text-white';
+                $claseTamanoValor = 'mt-1 text-[clamp(0.875rem,11cqi,1.5rem)] font-semibold tracking-tight tabular-nums';
+                $claseValor = $claseTamanoValor . ' text-gray-900 dark:text-white';
                 $claseTendencia = fn($v) => $v >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
             @endphp
 
@@ -119,7 +126,7 @@
                     </span>
                 </h2>
 
-                <div class="grid grid-cols-2 lg:grid-cols-6 gap-3 sm:gap-6">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
                     <div class="{{ $claseTarjeta }}">
                         <h3 class="{{ $claseEtiqueta }}">Ingreso total</h3>
                         <p class="{{ $claseValor }}"><x-monto :valor="$general['ingreso']" /></p>
@@ -128,19 +135,22 @@
                         </p>
                     </div>
 
+                    {{-- El costo de lo VENDIDO: lo que se resta para llegar a la
+                         ganancia. Lo comprado en el período es otra cifra
+                         (Compras del período, más abajo): se compra sin vender
+                         y se vende lo comprado antes. --}}
                     <div class="{{ $claseTarjeta }}">
-                        <h3 class="{{ $claseEtiqueta }}">Inversión total</h3>
-                        <p class="{{ $claseValor }}"><x-monto :valor="$general['inversion']" /></p>
-                        <p class="mt-1 text-xs {{ $claseTendencia($general['tendenciaInversion']) }}">
-                            {{ $general['tendenciaInversion'] >= 0 ? '↑' : '↓' }} {{ abs($general['tendenciaInversion']) }}% vs período anterior
-                        </p>
+                        <h3 class="{{ $claseEtiqueta }}">Costo de lo vendido</h3>
+                        <p class="{{ $claseValor }}"><x-monto :valor="$general['costo']" /></p>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Lo que costó lo vendido</p>
                     </div>
 
-                    <div class="bg-green-100 dark:bg-green-800 p-4 sm:p-6 rounded-2xl shadow-lg border border-green-200 dark:border-green-700">
+                    <div class="{{ $claseCaja }} bg-green-100 dark:bg-green-800 border-green-200 dark:border-green-700">
                         <h3 class="text-xs sm:text-sm font-medium text-green-700 dark:text-green-300">Ganancia total</h3>
-                        <p class="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-green-900 dark:text-green-100">
+                        <p class="{{ $claseTamanoValor }} text-green-900 dark:text-green-100">
                             <x-monto :valor="$general['ganancia']" />
                         </p>
+                        <p class="mt-1 text-xs text-green-700 dark:text-green-300">Ingreso − costo de lo vendido</p>
                         <p class="mt-1 text-xs {{ $general['tendenciaGanancia'] >= 0 ? 'text-green-700 dark:text-green-300' : 'text-red-600 dark:text-red-400' }}">
                             {{ $general['tendenciaGanancia'] >= 0 ? '↑' : '↓' }} {{ abs($general['tendenciaGanancia']) }}% vs período anterior
                         </p>
@@ -154,10 +164,19 @@
                         </p>
                     </div>
 
+                    <div class="{{ $claseTarjeta }}">
+                        <h3 class="{{ $claseEtiqueta }}">Compras del período</h3>
+                        <p class="{{ $claseValor }}"><x-monto :valor="$general['inversion']" /></p>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">A proveedores, se venda o no</p>
+                        <p class="mt-1 text-xs {{ $claseTendencia($general['tendenciaInversion']) }}">
+                            {{ $general['tendenciaInversion'] >= 0 ? '↑' : '↓' }} {{ abs($general['tendenciaInversion']) }}% vs período anterior
+                        </p>
+                    </div>
+
                     {{-- Bajas: equipos y unidades de stock que salieron sin venta. --}}
-                    <div class="bg-red-50 dark:bg-red-900/40 p-4 sm:p-6 rounded-2xl shadow-lg border border-red-200 dark:border-red-800">
+                    <div class="{{ $claseCaja }} bg-red-50 dark:bg-red-900/40 border-red-200 dark:border-red-800">
                         <h3 class="text-xs sm:text-sm font-medium text-red-700 dark:text-red-300">Pérdidas</h3>
-                        <p class="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-red-900 dark:text-red-100">
+                        <p class="{{ $claseTamanoValor }} text-red-900 dark:text-red-100">
                             <x-monto :valor="$general['perdidas']" />
                         </p>
                         <p class="mt-1 text-xs text-red-700 dark:text-red-300">Bajas a su costo</p>
@@ -233,10 +252,13 @@
                             {{ number_format($resumen['operaciones'], 0) }} operación(es)
                         </p>
                     </div>
-                    <div class="bg-green-100 dark:bg-green-800 p-4 sm:p-6 rounded-2xl shadow-lg border border-green-200 dark:border-green-700">
+                    <div class="{{ $claseCaja }} bg-green-100 dark:bg-green-800 border-green-200 dark:border-green-700">
                         <h4 class="text-xs sm:text-sm font-medium text-green-700 dark:text-green-300">Ganancia</h4>
-                        <p class="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-green-900 dark:text-green-100">
+                        <p class="{{ $claseTamanoValor }} text-green-900 dark:text-green-100">
                             {{ \App\Support\Dinero::usd($resumen['ganancia']) }}
+                        </p>
+                        <p class="mt-1 text-xs text-green-700 dark:text-green-300">
+                            Costo {{ \App\Support\Dinero::usd($resumen['costo']) }}
                         </p>
                         <p class="mt-1 text-xs {{ $resumen['tendenciaGanancia'] >= 0 ? 'text-green-700 dark:text-green-300' : 'text-red-600 dark:text-red-400' }}">
                             {{ $resumen['tendenciaGanancia'] >= 0 ? '↑' : '↓' }} {{ abs($resumen['tendenciaGanancia']) }}%
@@ -258,7 +280,7 @@
                 </h3>
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6">
                     <div class="{{ $claseTarjeta }}">
-                        <h4 class="{{ $claseEtiqueta }}">Inversión</h4>
+                        <h4 class="{{ $claseEtiqueta }}">Compras</h4>
                         <p class="{{ $claseValor }}">{{ \App\Support\Dinero::usd($resumen['inversion']) }}</p>
                         <p class="mt-1 text-xs {{ $claseTendencia($resumen['tendenciaInversion']) }}">
                             {{ $resumen['tendenciaInversion'] >= 0 ? '↑' : '↓' }} {{ abs($resumen['tendenciaInversion']) }}%
@@ -355,7 +377,7 @@
                                 <th class="px-4 py-3 text-right">Costo</th>
                                 <th class="px-4 py-3 text-right">Ganancia</th>
                                 <th class="px-4 py-3 text-right">Unid. comp.</th>
-                                <th class="px-4 py-3 text-right">Inversión</th>
+                                <th class="px-4 py-3 text-right">Compras</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-700">

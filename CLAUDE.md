@@ -281,7 +281,8 @@ Una compra de 50 equipos no se carga en una sola pantalla sin perderla al primer
 ### Cuentas por pagar y reclamos al proveedor
 
 - **`compras_pagos` es el espejo de `ventas_pagos`**: `compras.pagado` cacheado, `saldo` generado, `pagada_at` (solo si el total es mayor que 0). Lo escribe solo `PagoProveedorService`; `Compra::recalcularTotal()` rechaza un total por debajo de lo pagado y resincroniza `pagada_at`. Una compra con pagos **no se elimina** (decisión del usuario). Los componentes escuchan **`pagosProveedorActualizados`**.
-- **Las filas de pago son una sola lógica**: `Services\Concerns\FilasDePago` (validar, USD/Bs, juntar por método y moneda, filas en 0 ignoradas) del lado del servidor, y `Traits\FilasDePagoFormTrait` + el parcial `livewire.partials.filas-pago` del lado de la pantalla. Venta y compra los usan; no se copian. En la venta el TC de una fila en Bs **se ve pero no se cambia**: el parcial va con `tcEditable => false` y `VentaForm::tcFijoDePagos()` (el TC de la venta) se aplica al teclear y al guardar; en la compra sigue editable.
+- **Las filas de pago son una sola lógica**: `Services\Concerns\FilasDePago` (validar, USD/Bs, juntar por método y moneda, filas en 0 ignoradas) del lado del servidor, y `Traits\FilasDePagoFormTrait` + el parcial `livewire.partials.filas-pago` del lado de la pantalla. Venta y compra los usan; no se copian.
+ En la venta el TC de una fila en Bs **se ve pero no se cambia**: el parcial va con `tcEditable => false` y `VentaForm::tcFijoDePagos()` (el TC de la venta) se aplica al teclear y al guardar; en la compra sigue editable.
 - **Reclamo**: `compras_reclamos` (un reclamo abierto por equipo, columna generada `producto_abierto`). El estado de la compra (`CompraEstado`: Borrador / Recibida / Con reclamo / Resuelta) **se deriva** de `finalizada_at` y de los reclamos (`Compra::estado()`, `scopeConEstado`, `scopeConConteoReclamos`), no se guarda.
 - **Cerrar un reclamo**: Reemplazo (nuevo equipo en la misma compra con el costo del fallado, por `CompraService::agregarProducto`), Descuento o Aceptado (vuelve a Inventario o Roto). En los dos primeros el fallado **se devuelve**: `costo_unidad` y su línea de compra a 0 y baja con `BajaMotivo::Devolucion`, que solo se usa desde un reclamo (`BajaService` lo exige en ambos sentidos), no se revierte y no se ofrece a mano (`BajaMotivo::manuales()`).
 - **Orden de bloqueo**: compra → equipos por id → stock.
@@ -372,6 +373,8 @@ Los reportes son **una pantalla por reporte** (`Reporte/ReporteIndex` el general
 - `ReporteFiltrosTrait` tiene el filtro de sucursal (`porSucursal($query, 'v.sucursal_id')`) y **las dos expresiones del descuento prorrateado** (`DESCUENTO_PRORRATEADO`, `INGRESO_NETO`, con los alias `d` / `v`): una sola copia para que los reportes cuadren entre sí.
 - `ReportePeriodoTrait` tiene el período de los reportes nuevos (el mes actual, `mes(±1)`).
 - La **entrada** de un equipo es `COALESCE(compras.fecha, DATE(productos.created_at))`: la permuta no tiene compra.
+- **Ganancia = ingreso − costo de lo vendido** (el `subtotal_costo` congelado de cada línea, más la mano de obra, que entra a los dos y se cancela); la tarjeta «Costo de lo vendido» lo deja a la vista. **«Compras del período»** (la clave `inversion`) es otra cifra, lo comprado a proveedores se venda o no: antes se rotulaba «Inversión» y parecía que Ingreso − Inversión debía dar la ganancia.
+- Las tarjetas son container queries (`[container-type:inline-size]`) y el monto toma la letra del ancho de su tarjeta (`text-[clamp(0.875rem,11cqi,1.5rem)]`, `$claseTamanoValor`): con `text-2xl` fijo, USD 157,920.18 se salía de la tarjeta.
 - Son tablas Blade sobre consultas agregadas, sin rappasoft; las listas largas se paginan con nombre propio.
 
 ---

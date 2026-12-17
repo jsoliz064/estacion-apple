@@ -414,6 +414,11 @@ class ReporteIndex extends Component
         // con un equipo y un cargador es UNA operacion, no dos.
         return [
             'ingreso' => round($todo->ingreso + $mo, 2),
+            // El costo de lo VENDIDO (no lo comprado en el periodo: eso es
+            // 'inversion'), con la mano de obra, que entra en el ingreso y en el
+            // costo. Asi la tarjeta muestra ingreso - costo = ganancia al centavo;
+            // sin ella se restaba la inversion y la cuenta no daba.
+            'costo' => round($todo->costo + $mo, 2),
             // La mano de obra se cancela: entra en el ingreso y en el costo.
             'ganancia' => $todo->ganancia,
             'inversion' => $compras->costo,
