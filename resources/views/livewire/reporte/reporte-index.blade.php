@@ -240,7 +240,7 @@
                 <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-6 mb-6">
                     <div class="{{ $claseTarjeta }}">
                         <h4 class="{{ $claseEtiqueta }}">Ingreso</h4>
-                        <p class="{{ $claseValor }}">{{ \App\Support\Dinero::usd($resumen['ingreso']) }}</p>
+                        <p class="{{ $claseValor }}"><x-monto :valor="$resumen['ingreso']" /></p>
                         <p class="mt-1 text-xs {{ $claseTendencia($resumen['tendenciaIngreso']) }}">
                             {{ $resumen['tendenciaIngreso'] >= 0 ? '↑' : '↓' }} {{ abs($resumen['tendenciaIngreso']) }}%
                         </p>
@@ -255,10 +255,10 @@
                     <div class="{{ $claseCaja }} bg-green-100 dark:bg-green-800 border-green-200 dark:border-green-700">
                         <h4 class="text-xs sm:text-sm font-medium text-green-700 dark:text-green-300">Ganancia</h4>
                         <p class="{{ $claseTamanoValor }} text-green-900 dark:text-green-100">
-                            {{ \App\Support\Dinero::usd($resumen['ganancia']) }}
+                            <x-monto :valor="$resumen['ganancia']" />
                         </p>
                         <p class="mt-1 text-xs text-green-700 dark:text-green-300">
-                            Costo {{ \App\Support\Dinero::usd($resumen['costo']) }}
+                            Costo {{ \App\Support\Dinero::usd($resumen['costo']) }} · {{ \App\Support\Dinero::bs($resumen['costo']) }}
                         </p>
                         <p class="mt-1 text-xs {{ $resumen['tendenciaGanancia'] >= 0 ? 'text-green-700 dark:text-green-300' : 'text-red-600 dark:text-red-400' }}">
                             {{ $resumen['tendenciaGanancia'] >= 0 ? '↑' : '↓' }} {{ abs($resumen['tendenciaGanancia']) }}%
@@ -270,7 +270,7 @@
                     </div>
                     <div class="{{ $claseTarjeta }}">
                         <h4 class="{{ $claseEtiqueta }}">Ticket promedio</h4>
-                        <p class="{{ $claseValor }}">{{ \App\Support\Dinero::usd($resumen['ticket']) }}</p>
+                        <p class="{{ $claseValor }}"><x-monto :valor="$resumen['ticket']" /></p>
                     </div>
                 </div>
 
@@ -281,7 +281,7 @@
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6">
                     <div class="{{ $claseTarjeta }}">
                         <h4 class="{{ $claseEtiqueta }}">Compras</h4>
-                        <p class="{{ $claseValor }}">{{ \App\Support\Dinero::usd($resumen['inversion']) }}</p>
+                        <p class="{{ $claseValor }}"><x-monto :valor="$resumen['inversion']" /></p>
                         <p class="mt-1 text-xs {{ $claseTendencia($resumen['tendenciaInversion']) }}">
                             {{ $resumen['tendenciaInversion'] >= 0 ? '↑' : '↓' }} {{ abs($resumen['tendenciaInversion']) }}%
                         </p>
@@ -292,11 +292,11 @@
                     </div>
                     <div class="{{ $claseTarjeta }}">
                         <h4 class="{{ $claseEtiqueta }}">Costo promedio por unidad</h4>
-                        <p class="{{ $claseValor }}">{{ \App\Support\Dinero::usd($resumen['costoPromedio']) }}</p>
+                        <p class="{{ $claseValor }}"><x-monto :valor="$resumen['costoPromedio']" /></p>
                     </div>
                     <div class="{{ $claseTarjeta }}">
                         <h4 class="{{ $claseEtiqueta }}">Pérdidas (bajas)</h4>
-                        <p class="{{ $claseValor }} {{ $resumen['perdidas'] > 0 ? 'text-red-700 dark:text-red-300' : '' }}">{{ \App\Support\Dinero::usd($resumen['perdidas']) }}</p>
+                        <p class="{{ $claseValor }} {{ $resumen['perdidas'] > 0 ? 'text-red-700 dark:text-red-300' : '' }}"><x-monto :valor="$resumen['perdidas']" /></p>
                     </div>
                 </div>
 
