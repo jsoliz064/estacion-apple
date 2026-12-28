@@ -33,8 +33,8 @@ class ReporteIndex extends Component
 
     public const TABS = [
         'celulares' => 'Celulares',
-        'repuestos' => 'Repuestos',
         'accesorios' => 'Accesorios',
+        'repuestos' => 'Repuestos',
     ];
 
     /** Umbral a partir del cual agrupar por dia deja de ser legible. */
@@ -429,8 +429,8 @@ class ReporteIndex extends Component
             'operaciones' => $todo->operaciones,
             'desglose' => [
                 ['etiqueta' => 'Celulares', 'monto' => $porTipo[LineaTipo::Producto->value]->ingreso],
-                ['etiqueta' => 'Repuestos', 'monto' => $porTipo[LineaTipo::Repuesto->value]->ingreso],
                 ['etiqueta' => 'Accesorios', 'monto' => $porTipo[LineaTipo::Accesorio->value]->ingreso],
+                ['etiqueta' => 'Repuestos', 'monto' => $porTipo[LineaTipo::Repuesto->value]->ingreso],
                 ['etiqueta' => 'Mano de obra', 'monto' => $mo],
             ],
         ];
