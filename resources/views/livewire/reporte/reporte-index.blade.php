@@ -350,8 +350,9 @@
                                 <span class="truncate text-gray-800 dark:text-gray-200" title="{{ $articulo->nombre }}">
                                     {{ $articulo->nombre }}
                                 </span>
-                                <span class="shrink-0 ml-2 text-gray-600 dark:text-gray-300">
-                                    {{ $articulo->unidades }} u · {{ \App\Support\Dinero::usd($articulo->monto) }}
+                                <span class="shrink-0 ml-2 text-right leading-tight text-gray-600 dark:text-gray-300">
+                                    <span class="block whitespace-nowrap">{{ $articulo->unidades }} u · {{ \App\Support\Dinero::usd($articulo->monto) }}</span>
+                                    <span class="block whitespace-nowrap text-xs opacity-70">{{ \App\Support\Dinero::bs($articulo->monto) }}</span>
                                 </span>
                             </div>
                         @empty
@@ -387,13 +388,13 @@
                                         {{ $fila->period_key }}
                                     </td>
                                     <td class="px-4 py-3 text-right">{{ number_format($fila->unidades, 0) }}</td>
-                                    <td class="px-4 py-3 text-right">{{ \App\Support\Dinero::usd($fila->ingreso) }}</td>
-                                    <td class="px-4 py-3 text-right">{{ \App\Support\Dinero::usd($fila->costo) }}</td>
+                                    <td class="px-4 py-3 text-right"><x-monto :valor="$fila->ingreso" class="items-end" /></td>
+                                    <td class="px-4 py-3 text-right"><x-monto :valor="$fila->costo" class="items-end" /></td>
                                     <td class="px-4 py-3 text-right {{ $fila->ganancia >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400' }}">
-                                        {{ \App\Support\Dinero::usd($fila->ganancia) }}
+                                        <x-monto :valor="$fila->ganancia" class="items-end" />
                                     </td>
                                     <td class="px-4 py-3 text-right">{{ number_format($fila->comp_unidades, 0) }}</td>
-                                    <td class="px-4 py-3 text-right">{{ \App\Support\Dinero::usd($fila->inversion) }}</td>
+                                    <td class="px-4 py-3 text-right"><x-monto :valor="$fila->inversion" class="items-end" /></td>
                                 </tr>
                             @empty
                                 <tr>
