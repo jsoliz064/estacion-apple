@@ -322,7 +322,7 @@
                                 {{ $resumen['mejorVendedor']->nombre }}
                             </p>
                             <p class="text-sm text-gray-500 dark:text-gray-400">
-                                {{ \App\Support\Dinero::usd($resumen['mejorVendedor']->monto) }}
+                                <x-monto :valor="$resumen['mejorVendedor']->monto" />
                             </p>
                         @else
                             <p class="mt-1 text-sm text-gray-400">Sin datos en el período</p>
@@ -336,7 +336,7 @@
                                 {{ $resumen['mejorSucursal']->nombre }}
                             </p>
                             <p class="text-sm text-gray-500 dark:text-gray-400">
-                                {{ \App\Support\Dinero::usd($resumen['mejorSucursal']->monto) }}
+                                <x-monto :valor="$resumen['mejorSucursal']->monto" />
                             </p>
                         @else
                             <p class="mt-1 text-sm text-gray-400">Sin datos en el período</p>
